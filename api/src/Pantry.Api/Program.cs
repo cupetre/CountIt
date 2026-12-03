@@ -1,0 +1,34 @@
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Pantry.Api.Common;
+using Pantry.Api.Data;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IClock, LjubljanaClock>();
+builder.Services.AddDbContext<PantryDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
+builder.Services.AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    // Plain numbers in the OpenAPI schema, so the generated TypeScript types say "number".
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<PantryDbContext>().Database.MigrateAsync();
+}
+
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+app.MapGet("/api/health", () => TypedResults.Ok(new HealthResponse("ok")));
+
+app.Run();
+
+public record HealthResponse(string Status);
+
+public partial class Program;

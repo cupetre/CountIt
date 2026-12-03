@@ -1,0 +1,13 @@
+# Local database for development: docker compose -f docker-compose.dev.yml up -d
+# Port 5433, so it can run next to a Postgres already installed on this machine.
+name: pantry-dev
+services:
+  db:
+    image: postgres:17
+    ports: ["127.0.0.1:5433:5432"]
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: pantry
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:
