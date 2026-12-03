@@ -6,13 +6,14 @@ namespace Pantry.Api.Products;
 public static partial class FoodNames
 {
     /// <summary>
-    /// Whether a search hit is about the food we asked for. The first word of the guess says what it is
-    /// ("skyr plain"), so a hit that only shares "plain" doesn't count. Word endings may differ.
+    /// Whether a USDA food is the one we asked for. The first word of the guess says what it is ("milk whole"),
+    /// and USDA puts that at the start too: "Milk, whole", or after a group as in "Fish, salmon". So
+    /// "Cheese, mozzarella, whole milk" doesn't count as milk. Word endings may differ.
     /// </summary>
     public static bool SameFood(string guess, string found)
     {
         var main = Words(guess).FirstOrDefault();
-        return main is not null && Words(found).Any(w => Alike(main, w));
+        return main is not null && found.Split(',').Take(2).Any(part => Words(part).Take(1).Any(w => Alike(main, w)));
     }
 
     /// <summary>Looser check for names in the shop's own language, where the first word can be a brand.</summary>

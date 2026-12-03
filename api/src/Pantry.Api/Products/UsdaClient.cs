@@ -6,14 +6,14 @@ public record UsdaFood(string FdcId, string Name, Nutrition Per100);
 
 public interface IUsdaClient
 {
-    Task<UsdaFood?> SearchGenericAsync(string query, CancellationToken ct);
+    Task<IReadOnlyList<UsdaFood>> SearchGenericAsync(string query, CancellationToken ct);
 }
 
 public class UsdaClient(HttpClient http, IConfiguration config, ILogger<UsdaClient> log) : IUsdaClient
 {
-    public async Task<UsdaFood?> SearchGenericAsync(string query, CancellationToken ct)
+    public async Task<IReadOnlyList<UsdaFood>> SearchGenericAsync(string query, CancellationToken ct)
     {
-        if (config["Usda:ApiKey"] is not { Length: > 0 } key) return null;
+        if (config["Usda:ApiKey"] is not { Length: > 0 } key) return [];
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get,
@@ -22,13 +22,13 @@ public class UsdaClient(HttpClient http, IConfiguration config, ILogger<UsdaClie
             using var response = await http.SendAsync(request, ct);
             response.EnsureSuccessStatusCode();
             var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-            return json.GetProperty("foods").EnumerateArray().Select(Map).FirstOrDefault();
+            return json.GetProperty("foods").EnumerateArray().Select(Map).ToList();
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or KeyNotFoundException
                                       || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
             log.LogWarning(e, "USDA search failed for {Query}", query);
-            return null;
+            return [];
         }
     }
 

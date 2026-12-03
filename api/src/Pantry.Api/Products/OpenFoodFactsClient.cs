@@ -8,7 +8,6 @@ public record OffProduct(string Code, string Name, string? Brand, Nutrition Per1
 
 public interface IOpenFoodFactsClient
 {
-    Task<OffProduct?> SearchBestAsync(string query, CancellationToken ct);
     Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct);
 }
 
@@ -45,9 +44,6 @@ public class OpenFoodFactsClient(
     HttpClient http, IOptions<OpenFoodFactsOptions> options, OpenFoodFactsThrottle throttle,
     ILogger<OpenFoodFactsClient> log) : IOpenFoodFactsClient
 {
-    public async Task<OffProduct?> SearchBestAsync(string query, CancellationToken ct) =>
-        (await SearchAsync(query, ct)).FirstOrDefault();
-
     public async Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct)
     {
         await throttle.WaitAsync(ct);

@@ -10,19 +10,18 @@ public class FakeOpenFoodFacts : IOpenFoodFactsClient
     public Func<string, OffProduct?>? ByQuery { get; init; }
     public List<string> Queries { get; } = [];
 
-    public Task<OffProduct?> SearchBestAsync(string query, CancellationToken ct)
+    public Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct)
     {
         Queries.Add(query);
-        return Task.FromResult(ByQuery is null ? Result : ByQuery(query));
+        var hit = ByQuery is null ? Result : ByQuery(query);
+        return Task.FromResult<IReadOnlyList<OffProduct>>(hit is null ? [] : [hit]);
     }
-
-    public async Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct) =>
-        await SearchBestAsync(query, ct) is { } p ? [p] : [];
 }
 
 public class FakeUsda : IUsdaClient
 {
     public UsdaFood? Result { get; set; }
 
-    public Task<UsdaFood?> SearchGenericAsync(string query, CancellationToken ct) => Task.FromResult(Result);
+    public Task<IReadOnlyList<UsdaFood>> SearchGenericAsync(string query, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<UsdaFood>>(Result is null ? [] : [Result]);
 }

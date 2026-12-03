@@ -46,15 +46,16 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
     }
 
     private async Task<Product?> FromOpenFoodFacts(ParsedLine line, CancellationToken ct) =>
-        await off.SearchBestAsync(line.GuessNameLocal, ct) is { } hit
-        && FoodNames.ShareAWord(line.GuessNameLocal, $"{hit.Name} {hit.Brand}")
+        (await off.SearchAsync(line.GuessNameLocal, ct))
+        .FirstOrDefault(h => FoodNames.ShareAWord(line.GuessNameLocal, $"{h.Name} {h.Brand}")) is { } hit
             ? await db.SharedProductAsync(hit, line.Category, ct)
             : null;
 
     private async Task<Product?> FromUsda(ParsedLine line, CancellationToken ct)
     {
-        if (await usda.SearchGenericAsync(line.GuessNameEn, ct) is not { } hit
-            || !FoodNames.SameFood(line.GuessNameEn, hit.Name)) return null;
+        var hit = (await usda.SearchGenericAsync(line.GuessNameEn, ct))
+            .FirstOrDefault(h => FoodNames.SameFood(line.GuessNameEn, h.Name));
+        if (hit is null) return null;
         return await db.SharedProductAsync(NutritionSource.Usda, hit.FdcId, () => new Product
         {
             Name = hit.Name, Category = line.Category, Per100 = hit.Per100,
