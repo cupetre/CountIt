@@ -25,10 +25,22 @@ public partial record Ingredient(decimal? Quantity, Unit? Unit, string Name)
         "FRESH", "FRESHLY", "FINELY", "ROUGHLY", "THINLY", "CHOPPED", "SLICED", "DICED", "MINCED", "CRUSHED", "GRATED", "PEELED",
         "CUT", "LARGE", "SMALL", "MEDIUM", "SKINLESS", "BONELESS", "RIPE", "RAW", "COOKED", "COLD", "WARM", "MELTED", "SOFTENED",
         "UNSALTED", "EXTRA", "VIRGIN", "ORGANIC", "PLAIN", "CANS", "CAN", "TIN", "TINS",
+        "CLOVE", "CLOVES", "CASTER", "BASMATI", "JASMINE",
     ];
 
     private static readonly string[] PreparationStems =
-        ["VELIK", "MAJHN", "SREDNJ", "SVEZ", "NARIBAN", "NASEKLJAN", "SESEKLJAN", "NAREZAN", "OLUPLJEN", "STOPLJEN"];
+        ["VELIK", "MAJHN", "SREDNJ", "SVEZ", "NARIBAN", "NASEKLJAN", "SESEKLJAN", "NAREZAN", "OLUPLJEN", "STOPLJEN", "STROK"];
+
+    private static readonly Dictionary<string, string> Synonyms = new()
+    {
+        ["PENNE"] = "PASTA", ["SPAGHETTI"] = "PASTA", ["SPAGETI"] = "PASTA", ["MACARONI"] = "PASTA", ["MAKARONI"] = "PASTA",
+        ["FUSILLI"] = "PASTA", ["TAGLIATELLE"] = "PASTA", ["LINGUINE"] = "PASTA", ["RIGATONI"] = "PASTA",
+        ["YOGHURT"] = "YOGURT", ["COURGETTE"] = "ZUCCHINI", ["AUBERGINE"] = "EGGPLANT", ["PRAWNS"] = "SHRIMP", ["MINCE"] = "GROUND",
+        ["CESNA"] = "CESEN",
+    };
+
+    // Cheeses that would be something else without the word.
+    private static readonly HashSet<string> KeepCheese = ["CREAM", "COTTAGE", "SWISS", "KREMNI", "ZRNATI"];
 
     private static readonly HashSet<string> Endings =
     [
@@ -59,7 +71,7 @@ public partial record Ingredient(decimal? Quantity, Unit? Unit, string Name)
     /// <summary>Whether this ingredient is that food. Strict on purpose: "rice vinegar" is not rice.</summary>
     public bool Is(string food)
     {
-        var (mine, theirs) = (Words(Name), FoodNames.Words(food).ToList());
+        var (mine, theirs) = (Words(Name), Words(food));
         return mine.Count > 0 && mine.Count == theirs.Count && mine.All(m => theirs.Any(t => SameWord(m, t)))
                && theirs.All(t => mine.Any(m => SameWord(m, t)));
     }
@@ -67,12 +79,19 @@ public partial record Ingredient(decimal? Quantity, Unit? Unit, string Name)
     /// <summary>Whether a product's name mentions all these words, as "Alpsko mleko 3,5%" mentions "mleko".</summary>
     public static bool Mentions(string productName, IReadOnlyCollection<string> words)
     {
-        var product = FoodNames.Words(productName).ToList();
+        var product = Words(productName);
         return words.Count > 0 && words.All(w => product.Any(p => SameWord(w, p)));
     }
 
-    public static List<string> Words(string name) =>
-        FoodNames.Words(name).Where(w => !Preparation.Contains(w) && !PreparationStems.Any(w.StartsWith)).ToList();
+    /// <summary>The words that say what a food is, with common other names replaced.</summary>
+    public static List<string> Words(string name)
+    {
+        var words = FoodNames.Words(name)
+            .Where(w => !Preparation.Contains(w) && !PreparationStems.Any(w.StartsWith))
+            .Select(w => Synonyms.GetValueOrDefault(w, w)).ToList();
+        if (words.Count > 1 && !words.Any(KeepCheese.Contains)) words.RemoveAll(w => w is "CHEESE" or "SIR");
+        return words;
+    }
 
     /// <summary>Same word apart from its ending: breast and breasts, moka and moke, jogurt and jogurta.</summary>
     private static bool SameWord(string a, string b)

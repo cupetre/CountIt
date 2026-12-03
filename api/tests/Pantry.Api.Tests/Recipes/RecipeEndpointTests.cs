@@ -39,6 +39,13 @@ public class RecipeEndpointTests : AppTest
     }
 
     [Fact]
+    public async Task A_spoon_of_spice_does_not_make_nutrition_incomplete()
+    {
+        var recipe = await Create(new { title = "Rice", servings = 1, ingredients = new[] { "100 g rice", "1 tsp cumin" } });
+        Assert.False(recipe.PerServing.Incomplete);
+    }
+
+    [Fact]
     public async Task Shows_which_ingredients_are_at_home()
     {
         (await Client.PostAsJsonAsync("/api/inventory", new { name = "Jajca", quantity = 10, unit = "Pcs" })).EnsureSuccessStatusCode();

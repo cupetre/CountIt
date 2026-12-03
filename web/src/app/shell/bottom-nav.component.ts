@@ -28,6 +28,7 @@ export class BottomNavComponent {
     { path: '/today', label: 'Today', icon: 'today' },
     { path: '/scan', label: 'Scan', icon: 'scan' },
     { path: '/inventory', label: 'Inventory', icon: 'inventory' },
+    { path: '/recipes', label: 'Recipes', icon: 'recipes' },
     { path: '/log', label: 'Log', icon: 'log' },
   ];
 }

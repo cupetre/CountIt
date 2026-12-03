@@ -2,8 +2,10 @@
 
 Scan grocery receipts, see what's in your fridge, freezer and pantry, and eat what expires first.
 
-**Works now:** login, receipt scanning and review, inventory with expiry dates, "Ate it", item details, weekly fridge check.
-**Next:** gym macros and meal logging, then recipes and shopping lists. See the [plan](docs/superpowers/plans/2026-12-02-pantry.md).
+**Works now:** login, receipt scanning and review, barcode scanning, adding food by hand, inventory with expiry dates and
+nutrition, weekly fridge check, and recipes from links, pasted text and screenshots.
+**Next:** gym macros and meal logging, then recipe suggestions and shopping lists. See the
+[plan](docs/superpowers/plans/2026-12-02-pantry.md).
 
 ## Run it
 

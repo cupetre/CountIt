@@ -49,7 +49,8 @@ public class RecipeMatcher(PantryDbContext db)
     private static MacroTotals MacrosOf(Ingredient ingredient, Product? food)
     {
         if (ingredient.Quantity is not { } quantity) return MacroTotals.Zero; // salt to taste
-        if (food is null) return MacroTotals.Unknown;
+        // A teaspoon of a spice we don't know adds next to nothing.
+        if (food is null) return ingredient.Unit == Unit.Ml && quantity <= 5 ? MacroTotals.Zero : MacroTotals.Unknown;
 
         // A cup of flour weighs about half as much as a cup of milk.
         var isLiquid = food.Category is FoodCategory.Drinks or FoodCategory.Dairy or FoodCategory.Condiments;

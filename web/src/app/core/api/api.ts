@@ -17,6 +17,10 @@ export type InventoryItem = Schemas['InventoryItemResponse'];
 export type InventoryDetail = Schemas['InventoryDetailResponse'];
 export type ItemEdit = Partial<Schemas['UpdateItemRequest']>;
 export type NewFood = Partial<Schemas['AddFoodRequest']>;
+export type Macros = Schemas['MacroTotals'];
+export type Recipe = Schemas['RecipeResponse'];
+export type RecipeSummary = Schemas['RecipeSummary'];
+export type RecipeDraft = Schemas['RecipeDraft'];
 export type ConsumeResult = Schemas['ConsumeResult'];
 
 export const LOCATIONS: StorageLocation[] = ['Fridge', 'Freezer', 'Pantry'];
@@ -58,6 +62,19 @@ export class Api {
   editItem = (id: string, edit: ItemEdit) => this.send(this.http.patch(`/api/inventory/${id}`, edit));
   consume = (id: string, quantity: number, kind: ConsumptionKind) =>
     this.send(this.http.post<ConsumeResult>(`/api/inventory/${id}/consume`, { quantity, kind }));
+
+  recipes = () => this.send(this.http.get<RecipeSummary[]>('/api/recipes'));
+  recipe = (id: string) => this.send(this.http.get<Recipe>(`/api/recipes/${id}`));
+  deleteRecipe = (id: string) => this.send(this.http.delete(`/api/recipes/${id}`));
+  saveRecipe = (id: string | undefined, recipe: Schemas['RecipeRequest']) =>
+    this.send(id ? this.http.put(`/api/recipes/${id}`, recipe) : this.http.post('/api/recipes', recipe));
+  readRecipeLink = (url: string) => this.send(this.http.post<RecipeDraft>('/api/recipes/read-link', { url }));
+  readRecipeText = (text: string) => this.send(this.http.post<RecipeDraft>('/api/recipes/read-text', { text }));
+  readRecipePhoto(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.send(this.http.post<RecipeDraft>('/api/recipes/read-photo', form));
+  }
 
   private send<T>(request: Observable<T>): Promise<T> {
     return firstValueFrom(request);

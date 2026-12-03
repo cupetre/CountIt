@@ -6,7 +6,22 @@ namespace Pantry.Api.Recipes;
 /// <summary>Opens web pages the user links to. Never anything inside our own network.</summary>
 public class PageFetcher(HttpClient http)
 {
-    public Task<string> GetAsync(Uri url, CancellationToken ct) => http.GetStringAsync(url, ct);
+    public async Task<string> GetAsync(Uri url, CancellationToken ct)
+    {
+        // Redirects are followed here, because .NET won't go from https to http and some recipe sites do.
+        for (var hop = 0; hop < 6; hop++)
+        {
+            using var response = await http.GetAsync(url, ct);
+            if ((int)response.StatusCode is < 300 or >= 400 || response.Headers.Location is not { } next)
+            {
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsStringAsync(ct);
+            }
+            url = new Uri(url, next);
+            if (url.Scheme is not ("http" or "https")) break;
+        }
+        throw new HttpRequestException("Too many redirects.");
+    }
 
     public static void Configure(HttpClient http)
     {
@@ -20,6 +35,7 @@ public class PageFetcher(HttpClient http)
     {
         AutomaticDecompression = DecompressionMethods.All,
         UseProxy = false,
+        AllowAutoRedirect = false,
         ConnectCallback = async (context, ct) =>
         {
             var address = (await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, ct)).FirstOrDefault(IsPublic)

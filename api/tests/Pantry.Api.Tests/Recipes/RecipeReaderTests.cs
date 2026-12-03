@@ -1,5 +1,6 @@
 using System.Net;
 using Pantry.Api.Recipes;
+using Pantry.Api.Tests.Infrastructure;
 
 namespace Pantry.Api.Tests.Recipes;
 
@@ -62,6 +63,22 @@ public class RecipeReaderTests
         var recipe = RecipeReader.FromText("Palačinke\n2 jajci\n200 ml mleka\nVse skupaj dobro zmešamo in spečemo.");
         Assert.Equal(["2 jajci", "200 ml mleka"], recipe.Ingredients);
         Assert.Equal(["Vse skupaj dobro zmešamo in spečemo."], recipe.Steps);
+    }
+
+    [Fact]
+    public async Task Follows_a_redirect_from_https_to_http_and_back()
+    {
+        // kulinarika.net really does this, and .NET refuses to follow it by itself.
+        var stub = new StubHttpHandler(r => r.RequestUri!.ToString() switch
+        {
+            "https://site.test/a" => Moved("http://www.site.test/a"),
+            "http://www.site.test/a" => Moved("/b"),
+            _ => new HttpResponseMessage { Content = new StringContent(r.RequestUri.ToString()) },
+        });
+        Assert.Equal("http://www.site.test/b", await new PageFetcher(new HttpClient(stub)).GetAsync(new("https://site.test/a"), default));
+
+        static HttpResponseMessage Moved(string to) =>
+            new(HttpStatusCode.MovedPermanently) { Headers = { Location = new Uri(to, UriKind.RelativeOrAbsolute) } };
     }
 
     [Theory]
