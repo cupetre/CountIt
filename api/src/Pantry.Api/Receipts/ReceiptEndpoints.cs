@@ -84,14 +84,22 @@ public static class ReceiptEndpoints
         var data = buffer.ToArray();
         var hash = Convert.ToHexString(SHA256.HashData(data));
 
+        text = text?.Length is > 0 and <= 20_000 ? text : null;
         if (await FindByHash(db, user.Id, hash, ct) is { } existing)
-            return TypedResults.Conflict(new ExistingReceiptResponse(existing));
+        {
+            // Reading it failed before. Sending it again means: try again.
+            var again = await db.Receipts.Where(r => r.Id == existing && r.Status == ReceiptStatus.ParseFailed)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReceiptStatus.Uploaded).SetProperty(r => r.Text, text), ct);
+            if (again == 0) return TypedResults.Conflict(new ExistingReceiptResponse(existing));
+            queue.Enqueue(existing);
+            return TypedResults.Accepted($"/api/receipts/{existing}", new UploadResponse(existing));
+        }
 
         var receipt = new Receipt
         {
             UserId = user.Id, ImagePath = await images.SaveAsync(user.Id, data, ext, ct), MediaType = file.ContentType,
             ContentHash = hash, Status = ReceiptStatus.Uploaded, UploadedAt = clock.UtcNow,
-            Text = text?.Length is > 0 and <= 20_000 ? text : null,
+            Text = text,
         };
         db.Receipts.Add(receipt);
         try

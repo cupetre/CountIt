@@ -126,6 +126,19 @@ public class ReceiptProcessingTests : AppTest
     }
 
     [Fact]
+    public async Task Uploading_a_failed_receipt_again_reads_it_again()
+    {
+        Claude.Error = new ClaudeRequestException("no key");
+        var first = await (await UploadAsync([7, 7])).Content.ReadFromJsonAsync<UploadResponse>(Json);
+        Assert.Equal(ReceiptStatus.ParseFailed, (await WaitUntilReadAsync(first!.Id)).Status);
+
+        var second = await UploadAsync([7, 7], ReceiptTextReaderTests.Lidl);
+        Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
+        Assert.Equal(first.Id, (await second.Content.ReadFromJsonAsync<UploadResponse>(Json))!.Id);
+        Assert.Equal(12.15m, (await WaitUntilReadAsync(first.Id)).Total);
+    }
+
+    [Fact]
     public async Task Unsupported_file_is_rejected()
     {
         var file = new ByteArrayContent([1]);

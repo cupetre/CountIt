@@ -44,7 +44,7 @@ import { ReceiptLineComponent } from './receipt-line.component';
           <mat-progress-bar mode="indeterminate" aria-label="Reading receipt" />
         }
       }
-      @for (line of r.lines; track line.id) {
+      @for (line of r.status === 'ParseFailed' ? [] : r.lines; track line.id) {
         <app-receipt-line [line]="line" [locked]="!editable()" (edited)="edit(line.id, $event)" />
       }
       @if (editable()) {
