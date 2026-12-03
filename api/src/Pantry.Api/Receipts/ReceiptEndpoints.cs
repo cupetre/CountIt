@@ -13,6 +13,11 @@ public record UploadResponse(Guid Id);
 public record ExistingReceiptResponse(Guid ExistingId);
 public record ReceiptSummary(Guid Id, string? Store, DateTimeOffset? PurchasedAt, decimal? Total, ReceiptStatus Status);
 
+public record CommitResponse(IReadOnlyList<Guid> InventoryItemIds);
+
+public record EditLineRequest(
+    Guid? ProductId, decimal? Quantity, Unit? Unit, StorageLocation? Location, DateOnly? LabelExpiry, bool? IsFood);
+
 public record ReceiptLineResponse(
     Guid Id, string RawText, decimal Quantity, Unit Unit, decimal LineTotal, bool IsFood, FoodCategory Category,
     Guid? ProductId, string? ProductName, string? ProductBrand, MatchSource? MatchSource, bool Confirmed,
@@ -44,6 +49,7 @@ public static class ReceiptEndpoints
         builder.Services.AddSingleton<ReceiptQueue>();
         builder.Services.AddScoped<IReceiptParser, ReceiptParser>();
         builder.Services.AddScoped<ReceiptProcessor>();
+        builder.Services.AddScoped<ReceiptCommitter>();
         builder.Services.AddHostedService<ReceiptWorker>();
     }
 
@@ -55,6 +61,12 @@ public static class ReceiptEndpoints
         group.MapGet("/", List);
         group.MapGet("/{id:guid}", Get);
         group.MapPost("/{id:guid}/retry", Retry);
+        group.MapPut("/{id:guid}/lines/{lineId:guid}", EditLine);
+        group.MapPost("/{id:guid}/commit", async Task<Results<Ok<CommitResponse>, ProblemHttpResult>>
+            (Guid id, CurrentUser user, ReceiptCommitter committer, CancellationToken ct) =>
+            await committer.CommitAsync(user.Id, id, ct) is { } items
+                ? TypedResults.Ok(new CommitResponse(items))
+                : TypedResults.Problem("This receipt can't be added right now.", statusCode: StatusCodes.Status409Conflict));
     }
 
     private static async Task<Results<Accepted<UploadResponse>, Conflict<ExistingReceiptResponse>, ProblemHttpResult>> Upload(
@@ -127,5 +139,33 @@ public static class ReceiptEndpoints
         if (requeued == 0) return TypedResults.Conflict();
         queue.Enqueue(id);
         return TypedResults.Accepted($"/api/receipts/{id}");
+    }
+
+    /// <summary>Saves the changes, if any, and marks the line as confirmed.</summary>
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditLine(
+        Guid id, Guid lineId, EditLineRequest change, CurrentUser user, PantryDbContext db, CancellationToken ct)
+    {
+        var receipt = await db.Receipts.Include(r => r.Lines.Where(l => l.Id == lineId))
+            .SingleOrDefaultAsync(r => r.Id == id && r.UserId == user.Id, ct);
+        if (receipt?.Lines.SingleOrDefault() is not { } line) return TypedResults.NotFound();
+        if (receipt.Status is not (ReceiptStatus.Ready or ReceiptStatus.NeedsReview))
+            return TypedResults.Problem("This receipt can't be changed anymore.", statusCode: StatusCodes.Status409Conflict);
+        if (change.Quantity <= 0)
+            return TypedResults.Problem("The quantity must be more than zero.", statusCode: StatusCodes.Status400BadRequest);
+        if (change.ProductId is { } productId && !await db.Products.VisibleTo(user.Id).AnyAsync(p => p.Id == productId, ct))
+            return TypedResults.NotFound();
+
+        line.ProductId = change.ProductId ?? line.ProductId;
+        line.Quantity = change.Quantity ?? line.Quantity;
+        line.Unit = change.Unit ?? line.Unit;
+        line.Location = change.Location ?? line.Location;
+        line.LabelExpiry = change.LabelExpiry ?? line.LabelExpiry;
+        line.IsFood = change.IsFood ?? line.IsFood;
+        if (line is { IsFood: true, ProductId: null })
+            return TypedResults.Problem("Pick a product first.", statusCode: StatusCodes.Status400BadRequest);
+
+        line.Confirmed = true;
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
     }
 }

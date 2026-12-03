@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pantry.Api.Claude;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
+using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
 
@@ -25,7 +26,7 @@ public abstract class AppTest : IAsyncLifetime
     protected FakeClaudeClient Claude { get; } = new();
     protected FakeOpenFoodFacts Off { get; } = new()
     {
-        Result = new("1", "Skyr", "Milbona", new(63, 11, 4, 0.2m, null, 4, 0.1m), 'A', 1),
+        ByQuery = q => new(q, q, "Milbona", new(63, 11, 4, 0.2m, null, 4, 0.1m), 'A', 1),
     };
     protected FakeUsda Usda { get; } = new() { Result = new("2", "Chicken breast", new(110, 23, 0, 2, 0, 0, 0.15m)) };
     protected FixedClock Clock { get; } = new(new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero));
@@ -42,6 +43,8 @@ public abstract class AppTest : IAsyncLifetime
     }
 
     public Task DisposeAsync() => ((IAsyncLifetime)_factory).DisposeAsync();
+
+    protected IImageStore Images => _factory.Services.GetRequiredService<IImageStore>();
 
     protected async Task<T> InDb<T>(Func<PantryDbContext, Task<T>> query)
     {
@@ -63,6 +66,14 @@ public abstract class AppTest : IAsyncLifetime
         var res = await UploadAsync();
         res.EnsureSuccessStatusCode();
         return await WaitUntilReadAsync((await res.Content.ReadFromJsonAsync<UploadResponse>(Json))!.Id);
+    }
+
+    /// <summary>Scans the fixture receipt and adds it to the inventory: chicken, skyr and eggs.</summary>
+    protected async Task<List<InventoryItemResponse>> StockUpAsync()
+    {
+        var receipt = await ScanAsync();
+        (await Client.PostAsync($"/api/receipts/{receipt.Id}/commit", null)).EnsureSuccessStatusCode();
+        return await GetAsync<List<InventoryItemResponse>>("/api/inventory");
     }
 
     protected async Task<ReceiptResponse> WaitUntilReadAsync(Guid id)

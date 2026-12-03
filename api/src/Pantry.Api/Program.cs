@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Auth;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
+using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
 
@@ -14,6 +15,7 @@ builder.Services.AddDbContext<PantryDbContext>(o => o.UseNpgsql(builder.Configur
 builder.AddPantryAuth();
 builder.AddProducts();
 builder.AddReceipts();
+builder.Services.AddScoped<InventoryService>();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -36,6 +38,7 @@ app.MapGet("/api/health", () => TypedResults.Ok(new HealthResponse("ok")));
 app.MapAuth();
 app.MapProducts();
 app.MapReceipts();
+app.MapInventory();
 
 app.Run();
 

@@ -17,6 +17,8 @@ public record ProductResponse(
         n.Kcal > 0 ? decimal.Round(n.ProteinG * 100 / n.Kcal, 1) : null;
 }
 
+public record RatingRequest(int Rating);
+
 public static class ProductEndpoints
 {
     public static void AddProducts(this WebApplicationBuilder builder)
@@ -49,5 +51,37 @@ public static class ProductEndpoints
             await db.Products.VisibleTo(user.Id).SingleOrDefaultAsync(p => p.Id == id, ct) is { } product
                 ? TypedResults.Ok(ProductResponse.From(product))
                 : TypedResults.NotFound());
+
+        group.MapGet("/search", Search);
+
+        group.MapPut("/{id:guid}/rating", async Task<Results<NoContent, NotFound, ValidationProblem>>
+            (Guid id, RatingRequest request, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
+        {
+            if (request.Rating is < 1 or > 5)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["rating"] = ["Must be 1 to 5."] });
+            if (!await db.Products.VisibleTo(user.Id).AnyAsync(p => p.Id == id, ct)) return TypedResults.NotFound();
+
+            var rating = await db.ProductRatings.FindAsync([user.Id, id], ct)
+                         ?? db.ProductRatings.Add(new ProductRating { UserId = user.Id, ProductId = id }).Entity;
+            rating.Rating = request.Rating;
+            await db.SaveChangesAsync(ct);
+            return TypedResults.NoContent();
+        });
+    }
+
+    /// <summary>Known products first, then Open Food Facts, whose hits are saved so they can be picked.</summary>
+    private static async Task<Ok<List<ProductResponse>>> Search(
+        string q, FoodCategory? category, CurrentUser user, PantryDbContext db, IOpenFoodFactsClient off, CancellationToken ct)
+    {
+        var text = q.Trim().ToLower();
+        if (text.Length < 2) return TypedResults.Ok(new List<ProductResponse>());
+
+        var found = await db.Products.VisibleTo(user.Id)
+            .Where(p => p.Name.ToLower().Contains(text) || p.Brand!.ToLower().Contains(text))
+            .OrderBy(p => p.Name).Take(10).ToListAsync(ct);
+        foreach (var hit in (await off.SearchAsync(q.Trim(), ct)).DistinctBy(h => h.Code))
+            found.Add(await db.SharedProductAsync(hit, category ?? FoodCategory.Other, ct));
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Ok(found.DistinctBy(p => p.Id).Select(ProductResponse.From).ToList());
     }
 }

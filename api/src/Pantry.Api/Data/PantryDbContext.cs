@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Auth;
+using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
 
@@ -13,6 +14,10 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductAlias> ProductAliases => Set<ProductAlias>();
     public DbSet<Receipt> Receipts => Set<Receipt>();
+    public DbSet<ReceiptLine> ReceiptLines => Set<ReceiptLine>();
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+    public DbSet<ConsumptionEvent> ConsumptionEvents => Set<ConsumptionEvent>();
+    public DbSet<ProductRating> ProductRatings => Set<ProductRating>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -51,6 +56,27 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasIndex(r => new { r.UserId, r.ContentHash }).IsUnique();
             e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
             e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.ReceiptId);
+        });
+        builder.Entity<InventoryItem>(e =>
+        {
+            e.Property(i => i.Price).HasPrecision(10, 2);
+            e.Property(i => i.Version).IsRowVersion();
+            e.HasIndex(i => new { i.UserId, i.Status, i.ExpiresOn });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(i => i.UserId);
+            e.HasOne<ReceiptLine>().WithMany().HasForeignKey(i => i.ReceiptLineId);
+        });
+        builder.Entity<ConsumptionEvent>(e =>
+        {
+            e.HasIndex(c => new { c.UserId, c.LocalDate });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId);
+            e.HasOne<InventoryItem>().WithMany().HasForeignKey(c => c.InventoryItemId);
+            e.HasOne<Product>().WithMany().HasForeignKey(c => c.ProductId);
+        });
+        builder.Entity<ProductRating>(e =>
+        {
+            e.HasKey(r => new { r.UserId, r.ProductId });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
+            e.HasOne<Product>().WithMany().HasForeignKey(r => r.ProductId);
         });
         builder.Entity<ReceiptLine>().Property(l => l.LineTotal).HasPrecision(10, 2);
     }
