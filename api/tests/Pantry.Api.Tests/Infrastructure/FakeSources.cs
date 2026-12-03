@@ -9,6 +9,10 @@ public class FakeOpenFoodFacts : IOpenFoodFactsClient
     /// <summary>When set, answers each search with its own product.</summary>
     public Func<string, OffProduct?>? ByQuery { get; init; }
     public List<string> Queries { get; } = [];
+    public Dictionary<string, OffProduct> ByBarcode { get; } = [];
+
+    public Task<OffProduct?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
+        Task.FromResult(ByBarcode.GetValueOrDefault(barcode));
 
     public Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct)
     {

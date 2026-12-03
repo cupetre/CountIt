@@ -89,7 +89,7 @@ public class ReceiptReviewTests : AppTest
     public async Task Line_can_be_changed_to_a_searched_product()
     {
         var receipt = await ScanAsync();
-        var found = await GetAsync<List<ProductResponse>>("/api/products/search?q=Puran&category=Poultry");
+        var found = await GetAsync<List<ProductResponse>>("/api/products/search?q=Puran&category=Poultry&online=true");
         (await Edit(receipt, 0, new { productId = found.Single().Id, quantity = 600, location = "Freezer" })).EnsureSuccessStatusCode();
 
         var line = (await GetAsync<ReceiptResponse>($"/api/receipts/{receipt.Id}")).Lines[0];

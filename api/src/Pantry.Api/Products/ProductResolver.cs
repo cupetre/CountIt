@@ -46,6 +46,20 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
     }
 
     private async Task<Product?> FromOpenFoodFacts(ParsedLine line, CancellationToken ct) =>
+        await FromCatalogue(line, ct) ?? await FromOpenFoodFactsOnline(line, ct);
+
+    /// <summary>Our own copy first: no waiting, and the kind of food has to fit too.</summary>
+    private async Task<Product?> FromCatalogue(ParsedLine line, CancellationToken ct)
+    {
+        var words = string.Join(' ', FoodNames.Words(line.GuessNameLocal));
+        if (words.Length == 0) return null;
+        return (await db.Products
+                .Where(p => p.UserId == null && p.Source == NutritionSource.OpenFoodFacts && p.Category == line.Category)
+                .Matching(words).OrderBy(p => p.Name.Length).ThenBy(p => p.Id).Take(5).ToListAsync(ct))
+            .FirstOrDefault(p => p.Per100 is not null);
+    }
+
+    private async Task<Product?> FromOpenFoodFactsOnline(ParsedLine line, CancellationToken ct) =>
         (await off.SearchAsync(line.GuessNameLocal, ct))
         .FirstOrDefault(h => FoodNames.ShareAWord(line.GuessNameLocal, $"{h.Name} {h.Brand}")) is { } hit
             ? await db.SharedProductAsync(hit, line.Category, ct)
@@ -82,13 +96,27 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
 
 public static class SharedProducts
 {
+    public static Product Create(OffProduct hit, FoodCategory fallback)
+    {
+        var product = new Product
+        {
+            Name = hit.Name, Barcode = hit.Code, Category = fallback, Source = NutritionSource.OpenFoodFacts, ExternalId = hit.Code,
+        };
+        product.UpdateFrom(hit);
+        return product;
+    }
+
+    public static void UpdateFrom(this Product product, OffProduct hit)
+    {
+        (product.Name, product.Brand, product.NutriScore, product.Nova) = (hit.Name, hit.Brand, hit.NutriScore, hit.Nova);
+        (product.PackAmount, product.PackUnit) = (hit.PackAmount, hit.PackUnit);
+        product.Per100 = hit.Per100 ?? product.Per100;
+        if (hit.Category is { } category and not FoodCategory.Other) product.Category = category;
+    }
+
     public static Task<Product> SharedProductAsync(
         this PantryDbContext db, OffProduct hit, FoodCategory category, CancellationToken ct) =>
-        db.SharedProductAsync(NutritionSource.OpenFoodFacts, hit.Code, () => new Product
-        {
-            Name = hit.Name, Brand = hit.Brand, Barcode = hit.Code, Category = category, Per100 = hit.Per100,
-            NutriScore = hit.NutriScore, Nova = hit.Nova, Source = NutritionSource.OpenFoodFacts, ExternalId = hit.Code,
-        }, ct);
+        db.SharedProductAsync(NutritionSource.OpenFoodFacts, hit.Code, () => Create(hit, category), ct);
 
     /// <summary>Finds the shared product with this external id, or adds it. The caller saves.</summary>
     public static async Task<Product> SharedProductAsync(
@@ -97,5 +125,13 @@ public static class SharedProducts
         var existing = await db.Products.SingleOrDefaultAsync(
             p => p.UserId == null && p.Source == source && p.ExternalId == externalId, ct);
         return existing ?? db.Products.Add(create()).Entity;
+    }
+
+    /// <summary>Products where every word starts a word of the name or brand.</summary>
+    public static IQueryable<Product> Matching(this IQueryable<Product> products, string text)
+    {
+        foreach (var word in TextNormalizer.Fold(text).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            products = products.Where(p => p.SearchText.Contains(" " + word));
+        return products;
     }
 }

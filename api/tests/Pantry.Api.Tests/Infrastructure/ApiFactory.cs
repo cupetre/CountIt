@@ -14,7 +14,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private static readonly Lazy<Task<PostgreSqlContainer>> Container = new(async () =>
     {
-        var container = new PostgreSqlBuilder("postgres:17").Build();
+        var container = new PostgreSqlBuilder("postgres:17")
+            // Every test has its own database and so its own connections.
+            .WithCommand("-c", "max_connections=500").Build();
         await container.StartAsync();
         return container;
     });

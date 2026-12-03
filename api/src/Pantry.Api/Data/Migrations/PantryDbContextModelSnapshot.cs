@@ -367,6 +367,19 @@ namespace Pantry.Api.Data.Migrations
                     b.Property<char?>("NutriScore")
                         .HasColumnType("character(1)");
 
+                    b.Property<decimal?>("PackAmount")
+                        .HasPrecision(10, 1)
+                        .HasColumnType("numeric(10,1)");
+
+                    b.Property<string>("PackUnit")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("' ' || translate(lower(\"Name\" || ' ' || coalesce(\"Brand\", '')), 'čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ', 'ccszdaaaaaaeeeeiiiioooooouuuuuunnncyrtdeaeszzгкиеи')", true);
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasColumnType("text");
@@ -406,6 +419,8 @@ namespace Pantry.Api.Data.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Barcode");
 
                     b.HasIndex("UserId");
 

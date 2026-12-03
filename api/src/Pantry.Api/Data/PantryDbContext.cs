@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Auth;
+using Pantry.Api.Common;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
@@ -18,6 +19,12 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<ConsumptionEvent> ConsumptionEvents => Set<ConsumptionEvent>();
     public DbSet<ProductRating> ProductRatings => Set<ProductRating>();
+
+    // The database folds accents the way TextNormalizer does, because TextNormalizer makes the list.
+    private const string Accents = "čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ";
+
+    private static readonly string SearchTextSql =
+        $"""' ' || translate(lower("Name" || ' ' || coalesce("Brand", '')), '{Accents}', '{TextNormalizer.Fold(Accents).ToLowerInvariant()}')""";
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -42,7 +49,9 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
                 n.Property(x => x.SugarG).HasPrecision(8, 2);
                 n.Property(x => x.SaltG).HasPrecision(8, 2);
             });
+            e.Property(p => p.SearchText).HasComputedColumnSql(SearchTextSql, stored: true);
             e.HasIndex(p => new { p.Source, p.ExternalId }).IsUnique();
+            e.HasIndex(p => p.Barcode);
             e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId);
         });
         builder.Entity<ProductAlias>(e =>

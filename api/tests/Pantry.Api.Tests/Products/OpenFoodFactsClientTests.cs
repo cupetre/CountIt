@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Pantry.Api.Common;
 using Pantry.Api.Products;
 using Pantry.Api.Tests.Infrastructure;
 
@@ -31,11 +32,11 @@ public class OpenFoodFactsClientTests
         var p = (await Client(StubHttpHandler.FromJson("""
             {"products":[
               {"code":"1","product_name":"No data","nutriments":{}},
-              {"code":"2","product_name":"Skyr","nutriscore_grade":"unknown","nova_group":3,
+              {"code":"00000002","product_name":"Skyr","nutriscore_grade":"unknown","nova_group":3,
                "nutriments":{"energy-kcal_100g":"63","proteins_100g":11}}]}
             """)).SearchAsync("skyr", default))[0];
-        Assert.Equal("2", p.Code);
-        Assert.Equal(63m, p.Per100.Kcal);
+        Assert.Equal("00000002", p.Code);
+        Assert.Equal(63m, p.Per100!.Kcal);
         Assert.Null(p.NutriScore);
         Assert.Equal(3, p.Nova);
     }
@@ -52,6 +53,20 @@ public class OpenFoodFactsClientTests
     public async Task Off_outage_returns_nothing_instead_of_failing() =>
         Assert.Empty(await Client(StubHttpHandler.FromJson("<html>", HttpStatusCode.ServiceUnavailable))
             .SearchAsync("jogurt", default));
+
+    [Fact]
+    public async Task Off_barcode_lookup_works_without_nutrition()
+    {
+        var p = await Client(StubHttpHandler.FromJson("""
+            {"status":1,"product":{"code":"42","product_name":"Vinegar","quantity":"1 l","product_quantity":"1000","categories_tags":["en:condiments"]}}
+            """)).FindByBarcodeAsync("42", default);
+        Assert.Equal(("Vinegar", 1000m, Unit.Ml, FoodCategory.Condiments), (p!.Name, p.PackAmount, p.PackUnit, p.Category));
+        Assert.Null(p.Per100);
+    }
+
+    [Fact]
+    public async Task Off_unknown_barcode_is_null() =>
+        Assert.Null(await Client(StubHttpHandler.FromJson("""{"status":0}""", HttpStatusCode.NotFound)).FindByBarcodeAsync("42", default));
 
     [Fact]
     public async Task Off_searches_are_spaced_out()

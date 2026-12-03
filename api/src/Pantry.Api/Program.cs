@@ -32,6 +32,16 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<PantryDbContext>().Database.MigrateAsync();
 }
 
+// dotnet run --project api/src/Pantry.Api -- import-catalogue [file or address]
+if (args is ["import-catalogue", ..])
+{
+    using var scope = app.Services.CreateScope();
+    var kept = await scope.ServiceProvider.GetRequiredService<CatalogueImporter>()
+        .ImportAsync(args.ElementAtOrDefault(1) ?? CatalogueImporter.Source, Console.WriteLine, default);
+    Console.WriteLine($"Done: {kept:N0} products.");
+    return;
+}
+
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
 app.MapGet("/api/health", () => TypedResults.Ok(new HealthResponse("ok")));

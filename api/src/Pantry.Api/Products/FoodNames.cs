@@ -29,7 +29,7 @@ public static partial class FoodNames
         return common >= 4 || common == Math.Min(a.Length, b.Length);
     }
 
-    private static IEnumerable<string> Words(string text) =>
+    public static IEnumerable<string> Words(string text) =>
         NotLetters().Split(TextNormalizer.Fold(text)).Where(w => w.Length >= 3);
 
     [GeneratedRegex(@"\P{L}+")]

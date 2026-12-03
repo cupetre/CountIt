@@ -1,13 +1,12 @@
-using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 
 namespace Pantry.Api.Products;
 
-public record OffProduct(string Code, string Name, string? Brand, Nutrition Per100, char? NutriScore, int? Nova);
-
 public interface IOpenFoodFactsClient
 {
+    Task<OffProduct?> FindByBarcodeAsync(string barcode, CancellationToken ct);
     Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct);
 }
 
@@ -44,54 +43,51 @@ public class OpenFoodFactsClient(
     HttpClient http, IOptions<OpenFoodFactsOptions> options, OpenFoodFactsThrottle throttle,
     ILogger<OpenFoodFactsClient> log) : IOpenFoodFactsClient
 {
+    private const string Fields = "code,product_name,brands,nutriments,nutriscore_grade,nova_group,categories_tags,quantity,product_quantity";
+
+    public async Task<OffProduct?> FindByBarcodeAsync(string barcode, CancellationToken ct)
+    {
+        // Single products have their own, much higher limit, so no waiting here.
+        var json = await GetAsync($"/api/v2/product/{barcode}?fields={Fields}", barcode, ct);
+        return json is { } found && found.TryGetProperty("product", out var product) ? Map(product) : null;
+    }
+
     public async Task<IReadOnlyList<OffProduct>> SearchAsync(string query, CancellationToken ct)
     {
         await throttle.WaitAsync(ct);
+        var json = await GetAsync($"/cgi/search.pl?search_terms={Uri.EscapeDataString(query)}&search_simple=1&action=process&json=1" +
+                                  $"&page_size=5&fields={Fields}", query, ct);
+        return json is { } found && found.TryGetProperty("products", out var products)
+            ? products.EnumerateArray().Select(Map).OfType<OffProduct>().Where(p => p.Per100 is not null).ToList()
+            : [];
+    }
+
+    private async Task<JsonElement?> GetAsync(string url, string what, CancellationToken ct)
+    {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get,
-                $"/cgi/search.pl?search_terms={Uri.EscapeDataString(query)}&search_simple=1&action=process&json=1" +
-                "&page_size=5&fields=code,product_name,brands,nutriments,nutriscore_grade,nova_group");
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             var contact = options.Value.ContactEmail is { Length: > 0 } email ? $" ({email})" : "";
             request.Headers.TryAddWithoutValidation("User-Agent", $"Pantry/1.0{contact}");
 
             using var response = await http.SendAsync(request, ct);
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
             response.EnsureSuccessStatusCode();
-            var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-            return json.GetProperty("products").EnumerateArray().Select(Map).OfType<OffProduct>().ToList();
+            return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException or KeyNotFoundException
+        catch (Exception e) when (e is HttpRequestException or JsonException
                                       || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
             // Nutrition data is nice to have. A receipt must not fail because this service is down.
-            log.LogWarning(e, "Open Food Facts search failed for {Query}", query);
-            return [];
+            log.LogWarning(e, "Open Food Facts failed for {What}", what);
+            return null;
         }
     }
 
-    private static OffProduct? Map(JsonElement p)
-    {
-        var name = Text(p, "product_name");
-        if (name is null || Text(p, "code") is not { } code) return null;
-        if (!p.TryGetProperty("nutriments", out var n) || Number(n, "energy-kcal_100g") is not { } kcal) return null;
-
-        var grade = Text(p, "nutriscore_grade");
-        return new OffProduct(code, name, Text(p, "brands"),
-            new Nutrition(kcal, Number(n, "proteins_100g") ?? 0, Number(n, "carbohydrates_100g") ?? 0,
-                Number(n, "fat_100g") ?? 0, Number(n, "fiber_100g"), Number(n, "sugars_100g"), Number(n, "salt_100g")),
-            grade is { Length: 1 } && "abcde".Contains(grade)
-                ? char.ToUpperInvariant(grade[0])
-                : null,
-            (int?)Number(p, "nova_group"));
-    }
-
-    private static string? Text(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
-
-    // Contributors type these in, so numbers sometimes arrive as strings.
-    private static decimal? Number(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind is JsonValueKind.Number or JsonValueKind.String
-        && decimal.TryParse(v.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d is >= 0 and < 10_000
-            ? decimal.Round(d, 2)
-            : null;
+    // Contributors type these in, so numbers sometimes arrive as strings. Nutrients sit in their own object.
+    private static OffProduct? Map(JsonElement p) => OffMapping.Map(name =>
+        (p.TryGetProperty(name, out var value)
+            || (p.TryGetProperty("nutriments", out var n) && n.ValueKind == JsonValueKind.Object && n.TryGetProperty(name, out value)))
+            ? value.ValueKind == JsonValueKind.Array ? string.Join(',', value.EnumerateArray()) : value.ToString()
+            : null);
 }
