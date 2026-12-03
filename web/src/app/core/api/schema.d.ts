@@ -1360,6 +1360,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            localName: null | string;
             brand: null | string;
             category: components["schemas"]["FoodCategory"];
             per100: null | components["schemas"]["Nutrition"];

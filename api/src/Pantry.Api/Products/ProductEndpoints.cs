@@ -6,12 +6,12 @@ using Pantry.Api.Data;
 namespace Pantry.Api.Products;
 
 public record ProductResponse(
-    Guid Id, string Name, string? Brand, FoodCategory Category, Nutrition? Per100, char? NutriScore, int? Nova,
+    Guid Id, string Name, string? LocalName, string? Brand, FoodCategory Category, Nutrition? Per100, char? NutriScore, int? Nova,
     NutritionSource Source, decimal? GramsPerPiece, decimal? ProteinPer100Kcal,
     decimal? PackAmount, Unit? PackUnit)
 {
     public static ProductResponse From(Product p) =>
-        new(p.Id, p.Name, p.Brand, p.Category, p.Per100, p.NutriScore, p.Nova, p.Source, p.GramsPerPiece,
+        new(p.Id, p.Name, p.LocalName, p.Brand, p.Category, p.Per100, p.NutriScore, p.Nova, p.Source, p.GramsPerPiece,
             ProteinPer100KcalOf(p.Per100), p.PackAmount, p.PackUnit);
 
     public static decimal? ProteinPer100KcalOf(Nutrition? n) =>
@@ -82,6 +82,7 @@ public static class ProductEndpoints
         var found = await db.Products.VisibleTo(user.Id).Matching(q)
             .OrderBy(p => p.UserId == null)
             .ThenBy(p => !db.InventoryItems.Any(i => i.UserId == user.Id && i.ProductId == p.Id))
+            .ThenBy(p => p.LocalName == null) // plain foods before the many brands
             .ThenBy(p => p.Name.Length).ThenBy(p => p.Id)
             .Take(10).ToListAsync(ct);
         if (found.Count == 0 && online == true)

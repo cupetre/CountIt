@@ -24,7 +24,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     private const string Accents = "čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ";
 
     private static readonly string SearchTextSql =
-        $"""' ' || translate(lower("Name" || ' ' || coalesce("Brand", '')), '{Accents}', '{TextNormalizer.Fold(Accents).ToLowerInvariant()}')""";
+        $"""' ' || translate(lower("Name" || ' ' || coalesce("Brand", '') || ' ' || coalesce("LocalName", '')), '{Accents}', '{TextNormalizer.Fold(Accents).ToLowerInvariant()}')""";
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

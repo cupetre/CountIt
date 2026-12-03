@@ -30,6 +30,8 @@ products sold in Slovenia, Croatia and North Macedonia, at Lidl or Spar, or unde
 dotnet run --project api/src/Pantry.Api -c Release -- import-catalogue
 ```
 
+Plain foods such as bananas and rice come from USDA FoodData Central and are added by themselves when the API starts.
+
 ## Real receipts
 
 Without an Anthropic API key, every upload is read as the same sample receipt. To read real ones, store a key outside

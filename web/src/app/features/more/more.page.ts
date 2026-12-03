@@ -15,7 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
     </div>
     <p class="credit">
       Product data from <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, under the Open
-      Database License.
+      Database License. Plain foods from USDA FoodData Central.
     </p>
   `,
   styles: `.actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }

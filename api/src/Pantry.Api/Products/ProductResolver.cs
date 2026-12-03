@@ -69,7 +69,17 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
             ? await db.SharedProductAsync(hit, line.Category, ct)
             : null;
 
-    private async Task<Product?> FromUsda(ParsedLine line, CancellationToken ct)
+    private async Task<Product?> FromUsda(ParsedLine line, CancellationToken ct) =>
+        await FromPlainFoods(line, ct) ?? await FromUsdaOnline(line, ct);
+
+    private async Task<Product?> FromPlainFoods(ParsedLine line, CancellationToken ct) =>
+        (await db.Products
+            .Where(p => p.UserId == null && p.Source == NutritionSource.Usda && p.LocalName != null && p.Category == line.Category)
+            .ToListAsync(ct))
+        .Where(p => FoodNames.Fits(p.Name, line.GuessNameEn))
+        .MaxBy(p => p.Name.Length);
+
+    private async Task<Product?> FromUsdaOnline(ParsedLine line, CancellationToken ct)
     {
         var hit = (await usda.SearchGenericAsync(line.GuessNameEn, ct))
             .FirstOrDefault(h => FoodNames.SameFood(line.GuessNameEn, h.Name));

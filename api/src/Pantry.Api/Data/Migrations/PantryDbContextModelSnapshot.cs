@@ -357,6 +357,9 @@ namespace Pantry.Api.Data.Migrations
                         .HasPrecision(10, 1)
                         .HasColumnType("numeric(10,1)");
 
+                    b.Property<string>("LocalName")
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -378,7 +381,7 @@ namespace Pantry.Api.Data.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("text")
-                        .HasComputedColumnSql("' ' || translate(lower(\"Name\" || ' ' || coalesce(\"Brand\", '')), 'čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ', 'ccszdaaaaaaeeeeiiiioooooouuuuuunnncyrtdeaeszzгкиеи')", true);
+                        .HasComputedColumnSql("' ' || translate(lower(\"Name\" || ' ' || coalesce(\"Brand\", '') || ' ' || coalesce(\"LocalName\", '')), 'čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ', 'ccszdaaaaaaeeeeiiiioooooouuuuuunnncyrtdeaeszzгкиеи')", true);
 
                     b.Property<string>("Source")
                         .IsRequired()

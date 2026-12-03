@@ -23,6 +23,18 @@ public static partial class FoodNames
         return Words(guess).Any(g => words.Any(w => Alike(g, w)));
     }
 
+    /// <summary>
+    /// Whether a plain food is what a receipt line means: the guess has all its words, and starts with one of them.
+    /// So "Milk" fits "milk whole" but not "almond milk".
+    /// </summary>
+    public static bool Fits(string plainFood, string guess)
+    {
+        var name = Words(plainFood).ToList();
+        var guessed = Words(guess).ToList();
+        return name.Count > 0 && guessed.Count > 0
+                              && name.All(n => guessed.Any(g => Alike(n, g))) && name.Any(n => Alike(n, guessed[0]));
+    }
+
     private static bool Alike(string a, string b)
     {
         var common = a.Zip(b).TakeWhile(p => p.First == p.Second).Count();

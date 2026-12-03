@@ -13,6 +13,9 @@ public class Product
     public Guid? UserId { get; init; }
 
     public required string Name { get; set; }
+    /// <summary>The Slovenian name of a plain food, so both languages find it.</summary>
+    public string? LocalName { get; set; }
+
     public string? Brand { get; set; }
     public string? Barcode { get; set; }
     public FoodCategory Category { get; set; }

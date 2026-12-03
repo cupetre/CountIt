@@ -42,7 +42,7 @@ const KINDS: [FoodCategory, string][] = [
           @for (p of suggestions(); track p.id) {
             <li>
               <button type="button" (click)="pick(p)">
-                {{ p.name }}<small>{{ p.brand }}{{ p.packAmount && p.packUnit ? ' · ' + size(p.packAmount, p.packUnit) : '' }}</small>
+                {{ p.name }}<small>{{ p.brand ?? p.localName }}{{ p.packAmount && p.packUnit ? ' · ' + size(p.packAmount, p.packUnit) : '' }}</small>
               </button>
             </li>
           }

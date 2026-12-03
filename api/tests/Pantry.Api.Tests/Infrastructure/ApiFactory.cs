@@ -51,6 +51,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Db", _connectionString);
+        builder.UseSetting("Catalogue:SeedPlainFoods", "false"); // tests that want them add them
         builder.ConfigureTestServices(services => _overrides.ForEach(apply => apply(services)));
     }
 

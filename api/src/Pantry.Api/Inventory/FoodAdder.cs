@@ -59,10 +59,11 @@ public class FoodAdder(PantryDbContext db, IClock clock)
         var lower = name.ToLower();
         var products = db.Products.VisibleTo(userId);
         // A typed name never picks a stranger from the catalogue: ten brands can sell the same "Ajvar".
+        // A plain food like "Banana" has no brand, so it is safe to use.
         products = food.ProductId is { } picked
             ? products.Where(p => p.Id == picked)
-            : products.Where(p => p.Name.ToLower() == lower
-                                  && (p.UserId == userId || db.InventoryItems.Any(i => i.UserId == userId && i.ProductId == p.Id)));
+            : products.Where(p => (p.Name.ToLower() == lower || p.LocalName!.ToLower() == lower)
+                                  && (p.UserId == userId || p.LocalName != null || db.InventoryItems.Any(i => i.UserId == userId && i.ProductId == p.Id)));
         var known = await products.OrderBy(p => p.UserId == null).ThenBy(p => p.Id).FirstOrDefaultAsync(ct);
         if (known is null && name.Length == 0) throw new ItemNotActiveException();
 
@@ -75,7 +76,7 @@ public class FoodAdder(PantryDbContext db, IClock clock)
             ? known
             : db.Products.Add(new Product
             {
-                UserId = userId, Name = known?.Name ?? name, Brand = known?.Brand, Category = known?.Category ?? FoodCategory.Other,
+                UserId = userId, Name = known?.Name ?? name, LocalName = known?.LocalName, Brand = known?.Brand, Category = known?.Category ?? FoodCategory.Other,
                 Per100 = known?.Per100, NutriScore = known?.NutriScore, Nova = known?.Nova,
                 GramsPerPiece = known?.GramsPerPiece, Source = NutritionSource.Manual,
                 Barcode = known?.Barcode, PackAmount = known?.PackAmount, PackUnit = known?.PackUnit,
