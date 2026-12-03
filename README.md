@@ -7,21 +7,14 @@ Scan grocery receipts, see what's in your fridge, freezer and pantry, and eat wh
 
 ## Run it
 
-You need .NET 10, Node 24 and Docker Desktop. From this folder, with each of the last two in its own terminal:
+You need .NET 10, Node 24 and Docker Desktop. Install the web packages once:
 
 ```powershell
-docker compose -f docker-compose.dev.yml up -d
+npm ci --prefix web
 ```
 
-```powershell
-dotnet run --project api/src/Pantry.Api
-```
-
-```powershell
-npm start --prefix web
-```
-
-Run `npm ci --prefix web` once first, then open http://localhost:4200 and create your account.
+Then double-click `start.cmd`. It starts the database, the API and the web app, and opens http://localhost:4200.
+To stop, close the two minimised windows named "Pantry API" and "Pantry web".
 
 ## Real receipts
 

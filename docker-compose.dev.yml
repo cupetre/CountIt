@@ -9,5 +9,9 @@ services:
       POSTGRES_PASSWORD: dev
       POSTGRES_DB: pantry
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U postgres -h 127.0.0.1
+      interval: 2s
+      retries: 30
 volumes:
   pgdata:
