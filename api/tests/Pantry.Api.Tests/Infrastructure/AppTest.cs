@@ -1,0 +1,83 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.DependencyInjection;
+using Pantry.Api.Claude;
+using Pantry.Api.Common;
+using Pantry.Api.Data;
+using Pantry.Api.Products;
+using Pantry.Api.Receipts;
+
+namespace Pantry.Api.Tests.Infrastructure;
+
+/// <summary>A signed-in client on a fresh database, with Claude and the nutrition sources faked.</summary>
+public abstract class AppTest : IAsyncLifetime
+{
+    protected static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private readonly ApiFactory _factory = new();
+    private static int _fileNumber;
+
+    protected FakeClaudeClient Claude { get; } = new();
+    protected FakeOpenFoodFacts Off { get; } = new()
+    {
+        Result = new("1", "Skyr", "Milbona", new(63, 11, 4, 0.2m, null, 4, 0.1m), 'A', 1),
+    };
+    protected FakeUsda Usda { get; } = new() { Result = new("2", "Chicken breast", new(110, 23, 0, 2, 0, 0, 0.15m)) };
+    protected FixedClock Clock { get; } = new(new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero));
+    protected HttpClient Client { get; private set; } = null!;
+
+    public virtual async Task InitializeAsync()
+    {
+        _factory.Replace<IClaudeClient>(Claude);
+        _factory.Replace<IOpenFoodFactsClient>(Off);
+        _factory.Replace<IUsdaClient>(Usda);
+        _factory.Replace<IClock>(Clock);
+        await _factory.InitializeAsync();
+        Client = await _factory.CreateAuthedClientAsync();
+    }
+
+    public Task DisposeAsync() => ((IAsyncLifetime)_factory).DisposeAsync();
+
+    protected async Task<T> InDb<T>(Func<PantryDbContext, Task<T>> query)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await query(scope.ServiceProvider.GetRequiredService<PantryDbContext>());
+    }
+
+    /// <summary>Uploads a PDF. Without content, every call sends a different file.</summary>
+    protected Task<HttpResponseMessage> UploadAsync(byte[]? content = null)
+    {
+        var file = new ByteArrayContent(content ?? BitConverter.GetBytes(Interlocked.Increment(ref _fileNumber)));
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        return Client.PostAsync("/api/receipts", new MultipartFormDataContent { { file, "file", "receipt.pdf" } });
+    }
+
+    /// <summary>Uploads a receipt and waits until it has been read.</summary>
+    protected async Task<ReceiptResponse> ScanAsync()
+    {
+        var res = await UploadAsync();
+        res.EnsureSuccessStatusCode();
+        return await WaitUntilReadAsync((await res.Content.ReadFromJsonAsync<UploadResponse>(Json))!.Id);
+    }
+
+    protected async Task<ReceiptResponse> WaitUntilReadAsync(Guid id)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var receipt = await GetAsync<ReceiptResponse>($"/api/receipts/{id}");
+            if (receipt.Status is not (ReceiptStatus.Uploaded or ReceiptStatus.Parsing)) return receipt;
+            await Task.Delay(50);
+        }
+        throw new TimeoutException($"Receipt {id} was never read.");
+    }
+
+    protected async Task<T> GetAsync<T>(string url) => (await Client.GetFromJsonAsync<T>(url, Json))!;
+
+    /// <summary>Makes Claude unsure about the chicken on the fixture receipt.</summary>
+    protected void MakeChickenUncertain() => Claude.Json = Claude.Json.Replace("\"confidence\": 0.95", "\"confidence\": 0.5");
+}

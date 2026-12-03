@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Auth;
 using Pantry.Api.Products;
+using Pantry.Api.Receipts;
 
 namespace Pantry.Api.Data;
 
@@ -11,6 +12,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
 {
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductAlias> ProductAliases => Set<ProductAlias>();
+    public DbSet<Receipt> Receipts => Set<Receipt>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -43,5 +45,13 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasOne<AppUser>().WithMany().HasForeignKey(a => a.UserId);
             e.HasOne<Product>().WithMany().HasForeignKey(a => a.ProductId);
         });
+        builder.Entity<Receipt>(e =>
+        {
+            e.Property(r => r.Total).HasPrecision(10, 2);
+            e.HasIndex(r => new { r.UserId, r.ContentHash }).IsUnique();
+            e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
+            e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.ReceiptId);
+        });
+        builder.Entity<ReceiptLine>().Property(l => l.LineTotal).HasPrecision(10, 2);
     }
 }

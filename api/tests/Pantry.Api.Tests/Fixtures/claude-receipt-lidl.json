@@ -1,0 +1,22 @@
+{
+  "store": "LIDL",
+  "purchased_at": "2026-12-02T18:04:31+01:00",
+  "total": 14.60,
+  "lines": [
+    { "raw_text": "PIŠČ.FILE", "count": 1, "pack_amount": null, "pack_unit": null, "weight_kg": 0.534, "unit_price": 9.99, "line_total": 5.33, "is_food": true,
+      "guess_name_local": "Piščančji file", "guess_name_en": "chicken breast raw", "category": "Poultry", "grams_per_piece": null,
+      "est_per100": { "kcal": 110, "protein_g": 23, "carbs_g": 0, "fat_g": 2, "fiber_g": 0, "sugar_g": 0, "salt_g": 0.15 }, "confidence": 0.95 },
+    { "raw_text": "SKYR NAT 400G", "count": 2, "pack_amount": 400, "pack_unit": "g", "weight_kg": null, "unit_price": 1.99, "line_total": 3.98, "is_food": true,
+      "guess_name_local": "Skyr naravni", "guess_name_en": "skyr plain", "category": "Dairy", "grams_per_piece": null,
+      "est_per100": { "kcal": 63, "protein_g": 11, "carbs_g": 4, "fat_g": 0.2, "fiber_g": 0, "sugar_g": 4, "salt_g": 0.1 }, "confidence": 0.9 },
+    { "raw_text": "POPUST", "count": 1, "pack_amount": null, "pack_unit": null, "weight_kg": null, "unit_price": null, "line_total": -0.40, "is_food": false,
+      "guess_name_local": "Popust", "guess_name_en": "discount", "category": "Other", "grams_per_piece": null,
+      "est_per100": { "kcal": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0, "fiber_g": 0, "sugar_g": 0, "salt_g": 0 }, "confidence": 1 },
+    { "raw_text": "JAJCA M10", "count": 1, "pack_amount": 10, "pack_unit": "pcs", "weight_kg": null, "unit_price": 2.69, "line_total": 2.69, "is_food": true,
+      "guess_name_local": "Jajca M", "guess_name_en": "eggs raw", "category": "Eggs", "grams_per_piece": 55,
+      "est_per100": { "kcal": 143, "protein_g": 12.6, "carbs_g": 0.7, "fat_g": 9.5, "fiber_g": 0, "sugar_g": 0.4, "salt_g": 0.36 }, "confidence": 0.97 },
+    { "raw_text": "VREČKA", "count": 1, "pack_amount": null, "pack_unit": null, "weight_kg": null, "unit_price": 3.00, "line_total": 3.00, "is_food": false,
+      "guess_name_local": "Nakupovalna vrečka", "guess_name_en": "shopping bag", "category": "Other", "grams_per_piece": null,
+      "est_per100": { "kcal": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0, "fiber_g": 0, "sugar_g": 0, "salt_g": 0 }, "confidence": 0.99 }
+  ]
+}
