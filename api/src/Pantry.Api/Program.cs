@@ -8,6 +8,7 @@ using Pantry.Api.Data;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
+using Pantry.Api.Recipes;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,7 @@ builder.Services.AddDbContext<PantryDbContext>(o => o.UseNpgsql(builder.Configur
 builder.AddPantryAuth();
 builder.AddProducts();
 builder.AddReceipts();
+builder.AddRecipes();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<FoodAdder>();
 builder.Services.AddOpenApi(o => o.AddSchemaTransformer((schema, _, _) =>
@@ -59,6 +61,7 @@ app.MapAuth();
 app.MapProducts();
 app.MapReceipts();
 app.MapInventory();
+app.MapRecipes();
 
 app.Run();
 

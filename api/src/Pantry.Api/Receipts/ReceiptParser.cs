@@ -40,39 +40,39 @@ public class ReceiptParser(IClaudeClient claude, IOptions<ClaudeOptions> options
         Converters = { new JsonStringEnumConverter() },
     };
 
-    private static readonly JsonObject Schema = Object(new()
+    private static readonly JsonObject Schema = JsonSchema.Object(new()
     {
-        ["store"] = Type("string"),
+        ["store"] = JsonSchema.Type("string"),
         ["purchased_at"] = new JsonObject { ["type"] = "string", ["format"] = "date-time" },
-        ["total"] = Type("number"),
+        ["total"] = JsonSchema.Type("number"),
         ["lines"] = new JsonObject
         {
             ["type"] = "array",
-            ["items"] = Object(new()
+            ["items"] = JsonSchema.Object(new()
             {
-                ["raw_text"] = Type("string"),
-                ["count"] = Type("number"),
-                ["pack_amount"] = Nullable(Type("number")),
-                ["pack_unit"] = Nullable(Enum("g", "kg", "ml", "l", "pcs")),
-                ["weight_kg"] = Nullable(Type("number")),
-                ["unit_price"] = Nullable(Type("number")),
-                ["line_total"] = Type("number"),
-                ["is_food"] = Type("boolean"),
-                ["guess_name_local"] = Type("string"),
-                ["guess_name_en"] = Type("string"),
-                ["category"] = Enum(System.Enum.GetNames<FoodCategory>()),
-                ["grams_per_piece"] = Nullable(Type("number")),
-                ["est_per100"] = Object(new()
+                ["raw_text"] = JsonSchema.Type("string"),
+                ["count"] = JsonSchema.Type("number"),
+                ["pack_amount"] = JsonSchema.Nullable(JsonSchema.Type("number")),
+                ["pack_unit"] = JsonSchema.Nullable(JsonSchema.Enum("g", "kg", "ml", "l", "pcs")),
+                ["weight_kg"] = JsonSchema.Nullable(JsonSchema.Type("number")),
+                ["unit_price"] = JsonSchema.Nullable(JsonSchema.Type("number")),
+                ["line_total"] = JsonSchema.Type("number"),
+                ["is_food"] = JsonSchema.Type("boolean"),
+                ["guess_name_local"] = JsonSchema.Type("string"),
+                ["guess_name_en"] = JsonSchema.Type("string"),
+                ["category"] = JsonSchema.Enum(System.Enum.GetNames<FoodCategory>()),
+                ["grams_per_piece"] = JsonSchema.Nullable(JsonSchema.Type("number")),
+                ["est_per100"] = JsonSchema.Object(new()
                 {
-                    ["kcal"] = Type("number"),
-                    ["protein_g"] = Type("number"),
-                    ["carbs_g"] = Type("number"),
-                    ["fat_g"] = Type("number"),
-                    ["fiber_g"] = Type("number"),
-                    ["sugar_g"] = Type("number"),
-                    ["salt_g"] = Type("number"),
+                    ["kcal"] = JsonSchema.Type("number"),
+                    ["protein_g"] = JsonSchema.Type("number"),
+                    ["carbs_g"] = JsonSchema.Type("number"),
+                    ["fat_g"] = JsonSchema.Type("number"),
+                    ["fiber_g"] = JsonSchema.Type("number"),
+                    ["sugar_g"] = JsonSchema.Type("number"),
+                    ["salt_g"] = JsonSchema.Type("number"),
                 }),
-                ["confidence"] = Type("number"),
+                ["confidence"] = JsonSchema.Type("number"),
             }),
         },
     });
@@ -84,21 +84,4 @@ public class ReceiptParser(IClaudeClient claude, IOptions<ClaudeOptions> options
         return ReceiptNormalizer.Normalize(json.Deserialize<RawReceipt>(Json)
                                            ?? throw new JsonException("Claude returned an empty receipt"));
     }
-
-    private static JsonObject Type(string type) => new() { ["type"] = type };
-
-    private static JsonObject Enum(params string[] values) => new()
-    {
-        ["type"] = "string", ["enum"] = new JsonArray([.. values.Select(v => JsonValue.Create(v))]),
-    };
-
-    private static JsonObject Nullable(JsonObject schema) => new() { ["anyOf"] = new JsonArray(schema, Type("null")) };
-
-    private static JsonObject Object(JsonObject properties) => new()
-    {
-        ["type"] = "object",
-        ["required"] = new JsonArray([.. properties.Select(p => JsonValue.Create(p.Key))]),
-        ["properties"] = properties,
-        ["additionalProperties"] = false,
-    };
 }

@@ -128,7 +128,7 @@ fdc_id	name	name_sl	category	grams_per_piece	kcal	protein_g	carbs_g	fat_g	fiber_
 170284	Barley	Ječmen	DryGoods		352	9.91	77.72	1.16	15.6	0.8	0.02
 169702	Millet	Prosena kaša	DryGoods		378	11.02	72.85	4.22	8.5		0.01
 169697	Cornmeal	Polenta	DryGoods		362	8.12	76.89	3.59	7.3	0.64	0.09
-169761	Flour	Pšenična moka	DryGoods		364	10.33	76.31	0.98	2.7	0.27	0.01
+169761	Flour	Moka	DryGoods		364	10.33	76.31	0.98	2.7	0.27	0.01
 168886	Rye flour	Ržena moka	DryGoods		349	10.88	75.43	1.52	11.8	1.1	0.01
 172420	Lentils	Leča	DryGoods		352	24.63	63.35	1.06	10.7	2.03	0.01
 173756	Chickpeas dry	Čičerika suha	DryGoods		378	20.47	62.95	6.04	12.2	10.7	0.06

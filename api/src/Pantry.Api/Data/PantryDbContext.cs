@@ -6,6 +6,7 @@ using Pantry.Api.Common;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
+using Pantry.Api.Recipes;
 
 namespace Pantry.Api.Data;
 
@@ -19,6 +20,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<ConsumptionEvent> ConsumptionEvents => Set<ConsumptionEvent>();
     public DbSet<ProductRating> ProductRatings => Set<ProductRating>();
+    public DbSet<Recipe> Recipes => Set<Recipe>();
 
     // The database folds accents the way TextNormalizer does, because TextNormalizer makes the list.
     private const string Accents = "čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ";
@@ -88,6 +90,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
             e.HasOne<Product>().WithMany().HasForeignKey(r => r.ProductId);
         });
+        builder.Entity<Recipe>().HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
         builder.Entity<ReceiptLine>().Property(l => l.LineTotal).HasPrecision(10, 2);
     }
 }

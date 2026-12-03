@@ -12,6 +12,9 @@ public class SampleReceiptClient : IClaudeClient
     public Task<JsonElement> ExtractAsync(
         string model, string system, IReadOnlyList<ClaudeContent> content, JsonObject schema, CancellationToken ct)
     {
+        if (schema["properties"]?["lines"] is null)
+            throw new ClaudeRequestException("Reading pictures needs an Anthropic API key. The README shows how to add it.");
+
         object[] lines =
         [
             Line("PIŠČ. FILE", 5.33, "Piščančji file", "chicken breast raw", "Poultry", 0.95, weightKg: 0.534),
