@@ -1,10 +1,12 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { booleanAttribute, Component, computed, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, FoodCategory, LOCATIONS, NewFood, StorageLocation, Unit } from '../../core/api/api';
+import { Api, errorText, FoodCategory, LOCATIONS, NewFood, Product, StorageLocation, Unit } from '../../core/api/api';
 import { formatQuantity } from '../../core/format';
 import { IconComponent } from '../../shell/icon.component';
+import { BarcodeScannerComponent } from './barcode-scanner.component';
 
 const KINDS: [FoodCategory, string][] = [
   ['Meat', 'Meat'], ['Poultry', 'Chicken and turkey'], ['Fish', 'Fish'], ['Dairy', 'Milk and yogurt'], ['Cheese', 'Cheese'],
@@ -16,15 +18,36 @@ const KINDS: [FoodCategory, string][] = [
 /** Only the name and amount are required. Stays open, so you can add one food after another. */
 @Component({
   selector: 'app-add-food-page',
-  imports: [FormsModule, IconComponent, MatButtonModule, RouterLink],
+  imports: [BarcodeScannerComponent, FormsModule, IconComponent, MatButtonModule, RouterLink],
   template: `
     <a class="back" routerLink="/inventory"><app-icon name="back" /> Inventory</a>
     <h1>Add food</h1>
+    @if (scanning()) {
+      <app-barcode-scanner (found)="lookUp($event)" />
+      <button mat-button type="button" (click)="scanning.set(false)">Close camera</button>
+    } @else {
+      <button mat-stroked-button type="button" class="scan" (click)="scanning.set(true)">Scan barcode</button>
+    }
     <form (ngSubmit)="add()">
+      @if (hint()) {
+        <p class="hint" role="status">{{ hint() }}</p>
+      }
       <label class="field">
         What is it?
-        <input #first type="text" name="name" maxlength="200" autocomplete="off" required [(ngModel)]="name" />
+        <input #first type="text" name="name" maxlength="200" autocomplete="off" required [(ngModel)]="name"
+               (ngModelChange)="typed($event)" />
       </label>
+      @if (suggestions().length) {
+        <ul class="suggestions" aria-label="Matching products">
+          @for (p of suggestions(); track p.id) {
+            <li>
+              <button type="button" (click)="pick(p)">
+                {{ p.name }}<small>{{ p.brand }}{{ p.packAmount && p.packUnit ? ' · ' + size(p.packAmount, p.packUnit) : '' }}</small>
+              </button>
+            </li>
+          }
+        </ul>
+      }
       <div class="amount">
         <label class="field">
           How much?
@@ -99,6 +122,12 @@ const KINDS: [FoodCategory, string][] = [
   styles: `
     form, .more { display: grid; gap: 1.25rem; }
     form { margin-top: 1rem; }
+    .scan { width: 100%; margin-top: 0.5rem; }
+    .hint { margin: 0; padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--mat-sys-secondary-container); }
+    .suggestions { list-style: none; margin: -0.75rem 0 0; padding: 0; border-radius: 0.5rem; background: var(--mat-sys-surface-container); }
+    .suggestions button { width: 100%; padding: 0.625rem 0.75rem; border: 0; background: none; color: inherit; font: inherit;
+                          text-align: left; cursor: pointer; }
+    .suggestions small { display: block; color: var(--mat-sys-on-surface-variant); }
     .more { padding-top: 1rem; }
     .amount { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
     .amount input { width: 8rem; }
@@ -110,9 +139,19 @@ const KINDS: [FoodCategory, string][] = [
     .added { min-height: 1.5rem; margin: 0; }
   `,
 })
-export class AddFoodPage {
+export class AddFoodPage implements OnInit {
   private readonly api = inject(Api);
   private readonly first = viewChild.required<ElementRef<HTMLInputElement>>('first');
+
+  /** Opens the camera straight away. */
+  readonly scan = input(false, { transform: booleanAttribute });
+  protected readonly scanning = signal(false);
+  protected readonly hint = signal('');
+  protected readonly suggestions = signal<Product[]>([]);
+  protected readonly size = formatQuantity;
+  private product: Product | null = null;
+  private barcode: string | null = null;
+  private timer?: ReturnType<typeof setTimeout>;
 
   protected readonly units: [Unit, string][] = [['G', 'g'], ['Ml', 'ml'], ['Pcs', 'pieces']];
   protected readonly locations = LOCATIONS;
@@ -136,6 +175,48 @@ export class AddFoodPage {
   protected readonly error = signal('');
   protected readonly added = signal('');
 
+  ngOnInit(): void {
+    this.scanning.set(this.scan());
+  }
+
+  protected async lookUp(code: string): Promise<void> {
+    this.scanning.set(false);
+    this.added.set('');
+    this.clear();
+    this.barcode = code;
+    try {
+      this.pick(await this.api.productByBarcode(code));
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status === 404) this.hint.set('New barcode. Type its name once, and Pantry remembers it.');
+      else this.error.set(errorText(e));
+    }
+  }
+
+  protected pick(product: Product): void {
+    this.product = product;
+    this.name.set(product.name);
+    this.suggestions.set([]);
+    if (product.category === 'Other')
+      this.hint.set("Pantry doesn't know what kind of food this is. Set it under More details for a better expiry guess.");
+    if (product.packAmount && product.packUnit) {
+      this.quantity.set(product.packAmount);
+      this.unit.set(product.packUnit);
+    }
+  }
+
+  protected typed(name: string): void {
+    this.product = null; // Another name means another product.
+    clearTimeout(this.timer);
+    if (name.trim().length < 2) this.suggestions.set([]);
+    else this.timer = setTimeout(() => void this.suggest(name), 200);
+  }
+
+  private async suggest(name: string): Promise<void> {
+    const found = await this.api.suggestProducts(name).catch(() => []);
+    // Slow answers for what was typed before are dropped.
+    if (this.name() === name && !this.product) this.suggestions.set(found.slice(0, 5));
+  }
+
   protected async add(): Promise<void> {
     if (!this.canAdd()) return;
     const nutrition = [this.kcal(), this.protein(), this.carbs(), this.fat()];
@@ -145,7 +226,13 @@ export class AddFoodPage {
       return;
     }
 
-    const food: NewFood = { name: this.name().trim(), quantity: this.quantity(), unit: this.unit() };
+    const name = this.name().trim();
+    const food: NewFood = { quantity: this.quantity(), unit: this.unit() };
+    if (this.product) food.productId = this.product.id;
+    else {
+      food.name = name;
+      if (this.barcode) food.barcode = this.barcode;
+    }
     if (this.category()) food.category = this.category() as FoodCategory;
     if (this.labelExpiry()) food.labelExpiry = this.labelExpiry();
     if (this.location()) food.location = this.location();
@@ -161,9 +248,10 @@ export class AddFoodPage {
     this.added.set('');
     try {
       await this.api.addFood(food);
-      this.added.set(`Added ${food.name}, ${formatQuantity(this.quantity()!, this.unit())}. Add another, or go back.`);
+      this.added.set(`Added ${name}, ${formatQuantity(this.quantity()!, this.unit())}. Add another, or go back.`);
+      const scanned = this.barcode !== null;
       this.clear();
-      this.first().nativeElement.focus();
+      if (!scanned) this.first().nativeElement.focus(); // After a scan, the keyboard would be in the way.
     } catch (e) {
       this.error.set(errorText(e));
     } finally {
@@ -172,6 +260,10 @@ export class AddFoodPage {
   }
 
   private clear(): void {
+    clearTimeout(this.timer);
+    this.product = this.barcode = null;
+    this.suggestions.set([]);
+    this.hint.set('');
     for (const text of [this.name, this.labelExpiry]) text.set('');
     for (const n of [this.quantity, this.price, this.gramsPerPiece, this.kcal, this.protein, this.carbs, this.fat]) n.set(null);
     this.category.set('');

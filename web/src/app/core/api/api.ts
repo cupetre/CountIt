@@ -43,8 +43,12 @@ export class Api {
     return this.send(this.http.post<{ id: string }>('/api/receipts', form));
   }
 
+  /** Our own catalogue. Instant. */
+  suggestProducts = (q: string) => this.send(this.http.get<Product[]>('/api/products/search', { params: { q } }));
+  /** Also goes online when the catalogue has nothing. */
   searchProducts = (q: string, category: FoodCategory) =>
-    this.send(this.http.get<Product[]>('/api/products/search', { params: { q, category } }));
+    this.send(this.http.get<Product[]>('/api/products/search', { params: { q, category, online: true } }));
+  productByBarcode = (code: string) => this.send(this.http.get<Product>(`/api/products/barcode/${code}`));
   rateProduct = (id: string, rating: number) => this.send(this.http.put(`/api/products/${id}/rating`, { rating }));
 
   inventory = () => this.send(this.http.get<InventoryItem[]>('/api/inventory'));

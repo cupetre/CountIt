@@ -21,6 +21,15 @@ To stop, close the two minimised command windows it opened.
 With the app running, double-click `phone.cmd` and open the address it shows on a phone on the same Wi-Fi. Windows asks
 once to allow Node.js through the firewall. Use it only on a network you trust, and close its window when you're done.
 
+## Product catalogue
+
+Barcodes and name suggestions use our own copy of [Open Food Facts](https://openfoodfacts.org) (Open Database License):
+products sold in Slovenia, Croatia and North Macedonia, at Lidl or Spar, or under their brands. Fill or update it with:
+
+```powershell
+dotnet run --project api/src/Pantry.Api -c Release -- import-catalogue
+```
+
 ## Real receipts
 
 Without an Anthropic API key, every upload is read as the same sample receipt. To read real ones, store a key outside

@@ -1,5 +1,7 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using Pantry.Api.Auth;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
@@ -17,7 +19,12 @@ builder.AddProducts();
 builder.AddReceipts();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<FoodAdder>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddSchemaTransformer((schema, _, _) =>
+{
+    // An enum that is optional somewhere would otherwise list "null" as one of its values everywhere.
+    if (schema.Enum?.Where(v => v?.GetValueKind() == JsonValueKind.String && !v.IsJsonNullSentinel()).ToList() is { } values) schema.Enum = values;
+    return Task.CompletedTask;
+}));
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

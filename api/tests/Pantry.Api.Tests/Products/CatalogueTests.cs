@@ -120,6 +120,16 @@ public class CatalogueTests : AppTest
     }
 
     [Fact]
+    public async Task Receipt_teaches_the_catalogue_what_kind_of_food_it_is()
+    {
+        await Import(Row("4000000000010", "Skyr naravni"));
+        var receipt = await ScanAsync();
+        Assert.Equal("Skyr naravni", receipt.Lines[1].ProductName);
+        Assert.Equal(FoodCategory.Dairy, (await GetAsync<ProductResponse>("/api/products/barcode/4000000000010")).Category);
+        Assert.DoesNotContain("Skyr naravni", Off.Queries);
+    }
+
+    [Fact]
     public async Task Receipt_lines_match_the_catalogue_without_going_online()
     {
         await Import(Row("4000000000010", "Skyr naravni 0,2%", categories: "en:dairies"), Row("4000000000027", "Skyr naravni bar", categories: "en:snacks"));

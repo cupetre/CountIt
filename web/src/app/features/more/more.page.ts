@@ -13,8 +13,13 @@ import { AuthService } from '../../core/auth/auth.service';
       <a mat-stroked-button routerLink="/inventory/check">Weekly fridge check</a>
       <button mat-stroked-button (click)="logout()">Sign out</button>
     </div>
+    <p class="credit">
+      Product data from <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, under the Open
+      Database License.
+    </p>
   `,
-  styles: `.actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }`,
+  styles: `.actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
+    .credit { margin-top: 2rem; font-size: 0.875rem; }`,
 })
 export class MorePage {
   protected readonly auth = inject(AuthService);

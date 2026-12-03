@@ -53,10 +53,14 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
     {
         var words = string.Join(' ', FoodNames.Words(line.GuessNameLocal));
         if (words.Length == 0) return null;
-        return (await db.Products
-                .Where(p => p.UserId == null && p.Source == NutritionSource.OpenFoodFacts && p.Category == line.Category)
-                .Matching(words).OrderBy(p => p.Name.Length).ThenBy(p => p.Id).Take(5).ToListAsync(ct))
+        var product = (await db.Products
+                .Where(p => p.UserId == null && p.Source == NutritionSource.OpenFoodFacts 
+                            && (p.Category == line.Category || p.Category == FoodCategory.Other))
+                .Matching(words).OrderBy(p => p.Category == FoodCategory.Other).ThenBy(p => p.Name.Length).ThenBy(p => p.Id).Take(5).ToListAsync(ct))
             .FirstOrDefault(p => p.Per100 is not null);
+        // Half the catalogue has no category. The receipt knows it, and it decides how long the food keeps.
+        if (product?.Category == FoodCategory.Other) product.Category = line.Category;
+        return product;
     }
 
     private async Task<Product?> FromOpenFoodFactsOnline(ParsedLine line, CancellationToken ct) =>

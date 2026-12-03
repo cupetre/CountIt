@@ -21,6 +21,8 @@ import { IconComponent } from '../../shell/icon.component';
       <input type="file" accept="image/*,application/pdf" [disabled]="uploading()" (change)="upload($event)" />
     </label>
 
+    <a class="target" routerLink="/inventory/add" [queryParams]="{ scan: true }">Scan a barcode instead</a>
+
     @if (uploading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Uploading" />
     }
@@ -42,7 +44,7 @@ import { IconComponent } from '../../shell/icon.component';
   `,
   styles: `
     .target { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1rem; padding: 1rem;
-              border: 1px solid var(--mat-sys-outline); border-radius: 0.75rem; font-weight: 600; cursor: pointer; }
+              border: 1px solid var(--mat-sys-outline); border-radius: 0.75rem; font-weight: 600; cursor: pointer; color: inherit; text-decoration: none; }
     .target.primary { padding: 2.5rem 1rem; border: 0; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .target.busy { opacity: 0.5; }
     .target:focus-within { outline: 3px solid var(--mat-sys-tertiary); outline-offset: 2px; }

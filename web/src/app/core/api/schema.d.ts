@@ -580,6 +580,7 @@ export interface paths {
                 query: {
                     q: string;
                     category?: components["schemas"]["FoodCategory"];
+                    online?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -595,6 +596,50 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["ProductResponse"][];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/barcode/{barcode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    barcode: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -1146,6 +1191,9 @@ export interface components {
         };
         AddFoodRequest: {
             name: null | string;
+            /** Format: uuid */
+            productId: null | string;
+            barcode: null | string;
             /** Format: double */
             quantity: null | number;
             unit: null | components["schemas"]["Unit"];
@@ -1284,7 +1332,7 @@ export interface components {
             incomplete: boolean;
         };
         /** @enum {unknown} */
-        MatchSource: "Alias" | "OpenFoodFacts" | "Usda" | "Estimate" | null;
+        MatchSource: "Alias" | "OpenFoodFacts" | "Usda" | "Estimate";
         MeResponse: {
             /** Format: uuid */
             id: string;
@@ -1324,6 +1372,9 @@ export interface components {
             gramsPerPiece: null | number;
             /** Format: double */
             proteinPer100Kcal: null | number;
+            /** Format: double */
+            packAmount: null | number;
+            packUnit: null | components["schemas"]["Unit"];
         };
         PurchaseResponse: {
             /** Format: date */

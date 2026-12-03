@@ -20,6 +20,7 @@ export function render<T>(component: Type<T>, inputs: Record<string, unknown> = 
     fixture.detectChanges();
   };
   return {
+    fixture,
     el,
     settle,
     http: TestBed.inject(HttpTestingController),
