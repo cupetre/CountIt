@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorText, ReceiptSummary } from '../../core/api/api';
+import { TextReader } from '../../core/text-reader.service';
 import { IconComponent } from '../../shell/icon.component';
 
 @Component({
@@ -24,7 +25,8 @@ import { IconComponent } from '../../shell/icon.component';
     <a class="target" routerLink="/inventory/add" [queryParams]="{ scan: true }">Scan a barcode instead</a>
 
     @if (uploading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Uploading" />
+      <mat-progress-bar mode="indeterminate" aria-label="Reading the receipt" />
+      <p class="muted" role="status">Reading the receipt. This can take a few seconds.</p>
     }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
@@ -57,6 +59,7 @@ import { IconComponent } from '../../shell/icon.component';
 export class ScanPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly reader = inject(TextReader);
 
   protected readonly uploading = signal(false);
   protected readonly error = signal('');
@@ -76,7 +79,7 @@ export class ScanPage {
     this.uploading.set(true);
     this.error.set('');
     try {
-      const { id } = await this.api.uploadReceipt(file);
+      const { id } = await this.api.uploadReceipt(file, await this.reader.read(file));
       await this.router.navigate(['/receipts', id], {});
     } catch (e) {
       const existing = e instanceof HttpErrorResponse && e.status === 409 ? (e.error.existingId as string) : null;

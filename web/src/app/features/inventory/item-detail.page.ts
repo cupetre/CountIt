@@ -66,7 +66,7 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
         <div><dt>Nutri-Score</dt><dd>{{ d.product.nutriScore ?? '–' }}</dd></div>
         <div><dt>Processing (NOVA 1–4)</dt><dd>{{ d.product.nova ?? '–' }}</dd></div>
       </dl>
-      @if (d.product.source === 'Estimate') {
+      @if (d.product.source === 'Estimate' && d.product.per100) {
         <p class="muted">Nutrition is an estimate. This product wasn't in the food databases.</p>
       }
 

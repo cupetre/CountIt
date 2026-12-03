@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Pantry.Api.Claude;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
@@ -24,6 +25,7 @@ public abstract class AppTest : IAsyncLifetime
     private static int _fileNumber;
 
     protected FakeClaudeClient Claude { get; } = new();
+    protected ClaudeOptions ClaudeSettings { get; } = new();
     protected FakeOpenFoodFacts Off { get; } = new()
     {
         ByQuery = q => new(q, q, "Milbona", new(63, 11, 4, 0.2m, null, 4, 0.1m), 'A', 1),
@@ -35,6 +37,7 @@ public abstract class AppTest : IAsyncLifetime
     public virtual async Task InitializeAsync()
     {
         _factory.Replace<IClaudeClient>(Claude);
+        _factory.Replace(Options.Create(ClaudeSettings));
         _factory.Replace<IOpenFoodFactsClient>(Off);
         _factory.Replace<IUsdaClient>(Usda);
         _factory.Replace<IClock>(Clock);
@@ -53,17 +56,19 @@ public abstract class AppTest : IAsyncLifetime
     }
 
     /// <summary>Uploads a PDF. Without content, every call sends a different file.</summary>
-    protected Task<HttpResponseMessage> UploadAsync(byte[]? content = null)
+    protected Task<HttpResponseMessage> UploadAsync(byte[]? content = null, string? text = null)
     {
         var file = new ByteArrayContent(content ?? BitConverter.GetBytes(Interlocked.Increment(ref _fileNumber)));
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        return Client.PostAsync("/api/receipts", new MultipartFormDataContent { { file, "file", "receipt.pdf" } });
+        var form = new MultipartFormDataContent { { file, "file", "receipt.pdf" } };
+        if (text is not null) form.Add(new StringContent(text), "text");
+        return Client.PostAsync("/api/receipts", form);
     }
 
     /// <summary>Uploads a receipt and waits until it has been read.</summary>
-    protected async Task<ReceiptResponse> ScanAsync()
+    protected async Task<ReceiptResponse> ScanAsync(string? text = null)
     {
-        var res = await UploadAsync();
+        var res = await UploadAsync(text: text);
         res.EnsureSuccessStatusCode();
         return await WaitUntilReadAsync((await res.Content.ReadFromJsonAsync<UploadResponse>(Json))!.Id);
     }

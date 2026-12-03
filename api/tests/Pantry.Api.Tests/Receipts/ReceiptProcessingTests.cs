@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Claude;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
@@ -23,6 +24,45 @@ public class ReceiptProcessingTests : AppTest
         Assert.Equal((MatchSource.Usda, StorageLocation.Fridge, "Chicken breast"),
             (receipt.Lines[0].MatchSource, receipt.Lines[0].Location, receipt.Lines[0].ProductName));
         Assert.Null(receipt.Lines[3].ProductId); // the shopping bag
+    }
+
+    [Fact]
+    public async Task Text_read_by_the_phone_is_used_without_claude()
+    {
+        Claude.Error = new ClaudeRequestException("Claude must not be asked.");
+        await InDb(async db => { await PlainFoods.SeedAsync(db, default); return 0; });
+
+        var receipt = await ScanAsync(ReceiptTextReaderTests.Lidl);
+
+        Assert.Equal((ReceiptStatus.NeedsReview, "Lidl", 12.15m), (receipt.Status, receipt.Store, receipt.Total));
+        var lettuce = receipt.Lines.Single(l => l.RawText == "SOLATA LEDENKA");
+        Assert.Equal(("Iceberg lettuce", true), (lettuce.ProductName, lettuce.Confirmed));
+        var chicken = receipt.Lines.Single(l => l.RawText == "PIŠČ. MESO IK");
+        Assert.Equal(("Pišč. meso ik", false), (chicken.ProductName, chicken.Confirmed)); // unknown, so it asks
+        Assert.Empty(Off.Queries);
+        Assert.Null(await InDb(db => db.Receipts.Select(r => r.Text).SingleAsync())); // holds card details, so it isn't kept
+    }
+
+    [Fact]
+    public async Task With_a_key_claude_reads_first_because_it_knows_the_abbreviations()
+    {
+        ClaudeSettings.ApiKey = "key";
+        Assert.Equal(14.60m, (await ScanAsync(ReceiptTextReaderTests.Lidl)).Total);
+    }
+
+    [Fact]
+    public async Task When_claude_is_down_the_text_still_gets_read()
+    {
+        ClaudeSettings.ApiKey = "key";
+        Claude.Error = new ClaudeUnavailableException("busy");
+        Assert.Equal(12.15m, (await ScanAsync(ReceiptTextReaderTests.Lidl)).Total);
+    }
+
+    [Fact]
+    public async Task Text_that_does_not_add_up_goes_to_claude()
+    {
+        var receipt = await ScanAsync("Blurry photo SKUPAJ 3,00");
+        Assert.Equal(("Lidl", 14.60m), (receipt.Store, receipt.Total)); // Claude's fixture receipt
     }
 
     [Fact]

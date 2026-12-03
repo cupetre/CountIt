@@ -512,6 +512,9 @@ namespace Pantry.Api.Data.Migrations
                     b.Property<string>("Store")
                         .HasColumnType("text");
 
+                    b.Property<string>("Text")
+                        .HasColumnType("text");
+
                     b.Property<decimal?>("Total")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");

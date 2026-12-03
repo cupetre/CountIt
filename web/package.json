@@ -22,8 +22,10 @@
     "@angular/router": "^22.1.0",
     "@angular/service-worker": "^22.1.0",
     "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@tesseract.js-data/slv": "^1.0.0",
     "barcode-detector": "^3.2.5",
     "rxjs": "~7.8.0",
+    "tesseract.js": "^7.0.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

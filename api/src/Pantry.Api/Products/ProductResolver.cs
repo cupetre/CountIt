@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
 using Pantry.Api.Receipts;
+using Pantry.Api.Recipes;
 
 namespace Pantry.Api.Products;
 
@@ -25,6 +26,9 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
             .SingleOrDefaultAsync(a => a.UserId == userId && a.Store == store && a.RawFolded == folded, ct);
         if (alias is not null) return new(alias.ProductId, MatchSource.Alias, true);
 
+        // Read without AI: there's only the shop's own abbreviation to go by.
+        if (line.GuessNameEn.Length == 0) return await FromAbbreviationAsync(userId, line, ct);
+
         var isLoose = line.Category is FoodCategory.Meat or FoodCategory.Poultry or FoodCategory.Fish
             or FoodCategory.Fruit or FoodCategory.LeafyVeg or FoodCategory.OtherVeg;
         var product = isLoose
@@ -43,6 +47,22 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
         return new(product.Id,
             product.Source == NutritionSource.Usda ? MatchSource.Usda : MatchSource.OpenFoodFacts,
             line.Confidence >= AutoAcceptConfidence);
+    }
+
+    private async Task<ProductMatch> FromAbbreviationAsync(Guid userId, ParsedLine line, CancellationToken ct)
+    {
+        var plain = (await db.Products
+                .Where(p => p.UserId == null && p.LocalName != null && p.Category == line.Category).ToListAsync(ct))
+            .Where(p => Ingredient.Mentions(line.RawText, Ingredient.Words(p.LocalName!)))
+            .MaxBy(p => p.LocalName!.Length);
+        if (plain is not null) return new(plain.Id, MatchSource.Usda, line.Confidence >= AutoAcceptConfidence);
+
+        // A catalogue hit or a new product of your own. Both are only suggestions, so they always ask.
+        var product = await FromCatalogue(line, ct);
+        var source = product is null ? MatchSource.Estimate : MatchSource.OpenFoodFacts;
+        product ??= await EstimateFor(userId, line, ct);
+        await db.SaveChangesAsync(ct);
+        return new(product.Id, source, false);
     }
 
     private async Task<Product?> FromOpenFoodFacts(ParsedLine line, CancellationToken ct) =>

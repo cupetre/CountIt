@@ -45,6 +45,16 @@ public class ClaudeClientTests
     }
 
     [Fact]
+    public async Task Without_a_key_it_says_so_and_never_invents_an_answer()
+    {
+        var stub = StubHttpHandler.FromJson("{}");
+        var client = new ClaudeClient(new HttpClient(stub), Options.Create(new ClaudeOptions()));
+        var e = await Assert.ThrowsAsync<ClaudeRequestException>(() => client.ExtractAsync("m", "", [], Schema, default));
+        Assert.Contains("API key", e.Message);
+        Assert.Empty(stub.Requests);
+    }
+
+    [Fact]
     public async Task Client_throws_unavailable_after_retries_on_529()
     {
         var stub = StubHttpHandler.FromJson("{}", (HttpStatusCode)529);

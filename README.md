@@ -36,8 +36,9 @@ Plain foods such as bananas and rice come from USDA FoodData Central and are add
 
 ## Real receipts
 
-Without an Anthropic API key, every upload is read as the same sample receipt. To read real ones, store a key outside
-the repo and restart the API:
+Receipts are read by Claude when there is an Anthropic API key. It costs about a cent or two each. Without a key, your
+phone reads clear digital receipts by itself, and the prices must add up before they are trusted. Photos of paper
+receipts and recipe screenshots need the key. Store it outside the repo and restart the API:
 
 ```powershell
 dotnet user-secrets set "Claude:ApiKey" "your-key" --project api/src/Pantry.Api

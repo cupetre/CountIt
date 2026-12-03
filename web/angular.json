@@ -32,11 +32,30 @@
                 "glob": "zxing_reader.wasm",
                 "input": "node_modules/zxing-wasm/dist/reader",
                 "output": "/"
+              },
+              {
+                "glob": "worker.min.js",
+                "input": "node_modules/tesseract.js/dist",
+                "output": "/ocr"
+              },
+              {
+                "glob": "*lstm.wasm.js",
+                "input": "node_modules/tesseract.js-core",
+                "output": "/ocr"
+              },
+              {
+                "glob": "slv.traineddata.gz",
+                "input": "node_modules/@tesseract.js-data/slv/4.0.0_best_int",
+                "output": "/ocr"
               }
             ],
             "styles": [
               "@fontsource-variable/instrument-sans/index.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "tesseract.js",
+              "regenerator-runtime"
             ]
           },
           "configurations": {

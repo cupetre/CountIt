@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Claude;
 using Pantry.Api.Common;
@@ -45,8 +46,6 @@ public static class ReceiptEndpoints
             c.BaseAddress = new Uri("https://api.anthropic.com");
             c.Timeout = TimeSpan.FromMinutes(5);
         });
-        if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configuration["Claude:ApiKey"]))
-            builder.Services.AddSingleton<IClaudeClient, SampleReceiptClient>();
         builder.Services.AddSingleton<IImageStore, FileImageStore>();
         builder.Services.AddSingleton<ReceiptQueue>();
         builder.Services.AddScoped<IReceiptParser, ReceiptParser>();
@@ -72,7 +71,7 @@ public static class ReceiptEndpoints
     }
 
     private static async Task<Results<Accepted<UploadResponse>, Conflict<ExistingReceiptResponse>, ProblemHttpResult>> Upload(
-        IFormFile file, CurrentUser user, PantryDbContext db, IImageStore images, ReceiptQueue queue, IClock clock,
+        IFormFile file, [FromForm] string? text, CurrentUser user, PantryDbContext db, IImageStore images, ReceiptQueue queue, IClock clock,
         CancellationToken ct)
     {
         if (file.Length > MaxBytes)
@@ -92,6 +91,7 @@ public static class ReceiptEndpoints
         {
             UserId = user.Id, ImagePath = await images.SaveAsync(user.Id, data, ext, ct), MediaType = file.ContentType,
             ContentHash = hash, Status = ReceiptStatus.Uploaded, UploadedAt = clock.UtcNow,
+            Text = text?.Length is > 0 and <= 20_000 ? text : null,
         };
         db.Receipts.Add(receipt);
         try

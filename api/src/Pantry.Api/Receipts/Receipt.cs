@@ -15,6 +15,9 @@ public class Receipt
     /// <summary>SHA-256 of the uploaded file. The same file cannot be uploaded twice.</summary>
     public required string ContentHash { get; init; }
 
+    /// <summary>What the phone read from the picture. Removed after use, because it holds card details.</summary>
+    public string? Text { get; set; }
+
     public ReceiptStatus Status { get; set; }
     public string? Error { get; set; }
     public DateTimeOffset UploadedAt { get; init; }

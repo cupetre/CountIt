@@ -31,6 +31,16 @@ describe('ReceiptReviewPage', () => {
     expect(add().disabled).toBe(false);
   });
 
+  it('one tap confirms every unsure line', async () => {
+    const { find, http, settle } = await open(receipt([line({ id: 'a', confirmed: false }), line({ id: 'b', confirmed: false })]));
+    find('button', 'Everything looks right').click();
+    for (const id of ['a', 'b']) {
+      http.expectOne({ method: 'PUT', url: `/api/receipts/r1/lines/${id}` }).flush(null);
+      await settle();
+    }
+    http.expectOne('/api/receipts/r1');
+  });
+
   it('a failed receipt can be tried again', async () => {
     const { find, http } = await open(receipt([], { status: 'ParseFailed', error: 'Busy.' }));
     find('button', 'Try again').click();

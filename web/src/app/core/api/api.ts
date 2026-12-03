@@ -41,9 +41,10 @@ export class Api {
   commitReceipt = (id: string) => this.send(this.http.post(`/api/receipts/${id}/commit`, null));
   editLine = (receiptId: string, lineId: string, edit: LineEdit) =>
     this.send(this.http.put(`/api/receipts/${receiptId}/lines/${lineId}`, edit));
-  uploadReceipt(file: File) {
+  uploadReceipt(file: File, text: string | null) {
     const form = new FormData();
     form.append('file', file);
+    if (text) form.append('text', text);
     return this.send(this.http.post<{ id: string }>('/api/receipts', form));
   }
 

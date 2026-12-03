@@ -9,6 +9,10 @@ public class ClaudeClient(HttpClient http, IOptions<ClaudeOptions> options) : IC
     public async Task<JsonElement> ExtractAsync(
         string model, string system, IReadOnlyList<ClaudeContent> content, JsonObject schema, CancellationToken ct)
     {
+        if (string.IsNullOrEmpty(options.Value.ApiKey))
+            throw new ClaudeRequestException(
+                "This picture can't be read without an Anthropic API key. Add a key (the README shows how), or type it in yourself.");
+
         // Structured output rather than forced tool use, which current models reject.
         var body = new JsonObject
         {

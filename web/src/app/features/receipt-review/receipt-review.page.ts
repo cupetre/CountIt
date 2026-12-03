@@ -32,6 +32,9 @@ import { ReceiptLineComponent } from './receipt-line.component';
         }
         @case ('NeedsReview') {
           <p>Check the ones marked “?”. Pantry remembers them for next time.</p>
+          @if (unsure().length > 1) {
+            <button mat-stroked-button [disabled]="busy()" (click)="confirmAll()">Everything looks right</button>
+          }
         }
         @case ('Ready') {
           <p>Everything was recognised.</p>
@@ -58,9 +61,10 @@ import { ReceiptLineComponent } from './receipt-line.component';
   `,
   styles: `
     .notice { padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--mat-sys-secondary-container); }
-    .add { position: sticky; bottom: calc(4rem + env(safe-area-inset-bottom)); padding: 0.75rem 0;
+    .add { position: sticky; z-index: 1; bottom: calc(4rem + env(safe-area-inset-bottom)); padding: 0.75rem 0;
            background: var(--mat-sys-surface); border-top: 1px solid var(--mat-sys-outline-variant); }
     .add button { width: 100%; }
+    app-receipt-line:first-of-type { margin-top: 1rem; }
   `,
 })
 export class ReceiptReviewPage implements OnInit {
@@ -75,7 +79,8 @@ export class ReceiptReviewPage implements OnInit {
   protected readonly error = signal('');
   private readonly food = computed(() => this.receipt()?.lines.filter((l) => l.isFood) ?? []);
   protected readonly foodCount = computed(() => this.food().length);
-  protected readonly canAdd = computed(() => this.food().every((l) => l.confirmed));
+  protected readonly unsure = computed(() => this.food().filter((l) => !l.confirmed));
+  protected readonly canAdd = computed(() => this.unsure().length === 0);
   protected readonly editable = computed(() => ['Ready', 'NeedsReview'].includes(this.receipt()?.status ?? ''));
   private timer?: ReturnType<typeof setTimeout>;
   private left = false;
@@ -107,6 +112,12 @@ export class ReceiptReviewPage implements OnInit {
   protected edit = (lineId: string, change: LineEdit) =>
     this.run(async () => {
       await this.api.editLine(this.id(), lineId, change);
+      await this.load();
+    });
+
+  protected confirmAll = () =>
+    this.run(async () => {
+      for (const line of this.unsure()) await this.api.editLine(this.id(), line.id, {});
       await this.load();
     });
 

@@ -10,6 +10,7 @@ async function upload(status: number, body: object) {
   const input = page.el.querySelector<HTMLInputElement>('input[type=file]')!;
   Object.defineProperty(input, 'files', { value: [new File(['x'], 'r.jpg', { type: 'image/jpeg' })] });
   input.dispatchEvent(new Event('change'));
+  await page.settle();
   page.http.expectOne({ method: 'POST', url: '/api/receipts' }).flush(body, { status, statusText: 'x' });
   await page.settle();
   return { ...page, navigate };
