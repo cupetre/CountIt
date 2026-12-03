@@ -16,6 +16,11 @@ npm ci --prefix web
 Then double-click `start.cmd`. It starts the database, the API and the web app, and opens http://localhost:4200.
 To stop, close the two minimised command windows it opened.
 
+## On your phone
+
+With the app running, double-click `phone.cmd` and open the address it shows on a phone on the same Wi-Fi. Windows asks
+once to allow Node.js through the firewall. Use it only on a network you trust, and close its window when you're done.
+
 ## Real receipts
 
 Without an Anthropic API key, every upload is read as the same sample receipt. To read real ones, store a key outside
