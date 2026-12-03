@@ -21,8 +21,6 @@ public record InventoryDetailResponse(
 
 public record ConsumeRequest(decimal Quantity, ConsumptionKind Kind);
 
-public record AddItemRequest(Guid ProductId, decimal Quantity, Unit Unit, StorageLocation Location, DateOnly? LabelExpiry);
-
 public static class InventoryEndpoints
 {
     public static void MapInventory(this IEndpointRouteBuilder app)
@@ -56,7 +54,11 @@ public static class InventoryEndpoints
         });
 
         group.MapGet("/{id:guid}", Get);
-        group.MapPost("/", Add);
+        group.MapPost("/", async Task<Results<Created, ValidationProblem>> (
+            AddFoodRequest food, CurrentUser user, FoodAdder adder, CancellationToken ct) =>
+            food.Errors() is { Count: > 0 } errors
+                ? TypedResults.ValidationProblem(errors)
+                : TypedResults.Created($"/api/inventory/{await adder.AddAsync(user.Id, food, ct)}"));
 
         group.MapPatch("/{id:guid}", async Task<Results<NoContent, ValidationProblem>> (
             Guid id, UpdateItemRequest change, CurrentUser user, InventoryService inventory, CancellationToken ct) =>
@@ -112,24 +114,5 @@ public static class InventoryEndpoints
             item.QuantityInitial, item.Price, perPack,
             item.Price > 0 && !perPack.Incomplete ? decimal.Round(perPack.ProteinG / item.Price.Value, 1) : null,
             rating, purchases));
-    }
-
-    private static async Task<Results<Created, NotFound, ValidationProblem>> Add(
-        AddItemRequest request, CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct)
-    {
-        if (request.Quantity <= 0) return Invalid("quantity", "Must be more than zero.");
-        var product = await db.Products.VisibleTo(user.Id).SingleOrDefaultAsync(p => p.Id == request.ProductId, ct);
-        if (product is null) return TypedResults.NotFound();
-
-        var item = new InventoryItem
-        {
-            UserId = user.Id, ProductId = product.Id, QuantityInitial = request.Quantity, QuantityLeft = request.Quantity,
-            Unit = request.Unit, Location = request.Location, PurchasedOn = clock.Today,
-            ExpiresOn = request.LabelExpiry ?? ShelfLife.ExpiresOn(clock.Today, product.Category, request.Location, false),
-            ExpirySource = request.LabelExpiry is null ? ExpirySource.Estimate : ExpirySource.Label,
-        };
-        db.InventoryItems.Add(item);
-        await db.SaveChangesAsync(ct);
-        return TypedResults.Created($"/api/inventory/{item.Id}");
     }
 }

@@ -6,15 +6,15 @@ using Pantry.Api.Data;
 namespace Pantry.Api.Products;
 
 public record ProductResponse(
-    Guid Id, string Name, string? Brand, FoodCategory Category, Nutrition Per100, char? NutriScore, int? Nova,
+    Guid Id, string Name, string? Brand, FoodCategory Category, Nutrition? Per100, char? NutriScore, int? Nova,
     NutritionSource Source, decimal? GramsPerPiece, decimal? ProteinPer100Kcal)
 {
     public static ProductResponse From(Product p) =>
         new(p.Id, p.Name, p.Brand, p.Category, p.Per100, p.NutriScore, p.Nova, p.Source, p.GramsPerPiece,
             ProteinPer100KcalOf(p.Per100));
 
-    public static decimal? ProteinPer100KcalOf(Nutrition n) =>
-        n.Kcal > 0 ? decimal.Round(n.ProteinG * 100 / n.Kcal, 1) : null;
+    public static decimal? ProteinPer100KcalOf(Nutrition? n) =>
+        n?.Kcal > 0 ? decimal.Round(n.ProteinG * 100 / n.Kcal, 1) : null;
 }
 
 public record RatingRequest(int Rating);

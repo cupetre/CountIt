@@ -33,6 +33,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
         {
             e.ComplexProperty(p => p.Per100, n =>
             {
+                n.IsRequired(false);
                 n.Property(x => x.Kcal).HasPrecision(8, 2);
                 n.Property(x => x.ProteinG).HasPrecision(8, 2);
                 n.Property(x => x.CarbsG).HasPrecision(8, 2);

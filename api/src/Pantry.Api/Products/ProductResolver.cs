@@ -73,7 +73,7 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
         var product = new Product
         {
             UserId = userId, Name = line.GuessNameLocal, Category = line.Category, Source = NutritionSource.Estimate,
-            Per100 = line.EstPer100 ?? new Nutrition(0, 0, 0, 0, null, null, null), GramsPerPiece = line.GramsPerPiece,
+            Per100 = line.EstPer100, GramsPerPiece = line.GramsPerPiece,
         };
         db.Products.Add(product);
         return product;

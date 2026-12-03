@@ -126,13 +126,4 @@ public class InventoryTests : AppTest
         Assert.Equal(23.0m, detail.ProteinPerEuro);
         Assert.Equal(4, detail.Rating);
     }
-
-    [Fact]
-    public async Task Food_can_be_added_by_hand()
-    {
-        var res = await Client.PostAsJsonAsync("/api/inventory",
-            new { productId = _skyr.ProductId, quantity = 150, unit = "G", location = "Fridge" });
-        res.EnsureSuccessStatusCode();
-        Assert.Equal(4, (await GetAsync<List<InventoryItemResponse>>("/api/inventory")).Count);
-    }
 }

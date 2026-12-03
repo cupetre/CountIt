@@ -15,9 +15,9 @@ public record MacroTotals(decimal Kcal, decimal ProteinG, decimal CarbsG, decima
 
 public static class MacroMath
 {
-    public static MacroTotals For(Products.Nutrition per100, decimal quantity, Unit unit, decimal? gramsPerPiece)
+    public static MacroTotals For(Products.Nutrition? per100, decimal quantity, Unit unit, decimal? gramsPerPiece)
     {
-        if (unit == Unit.Pcs && gramsPerPiece is null) return MacroTotals.Unknown;
+        if (per100 is null || unit == Unit.Pcs && gramsPerPiece is null) return MacroTotals.Unknown;
         var hundreds = (unit == Unit.Pcs ? quantity * gramsPerPiece!.Value : quantity) / 100;
         return new(per100.Kcal * hundreds, per100.ProteinG * hundreds, per100.CarbsG * hundreds, per100.FatG * hundreds);
     }

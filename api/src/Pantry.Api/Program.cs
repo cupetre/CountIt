@@ -16,6 +16,7 @@ builder.AddPantryAuth();
 builder.AddProducts();
 builder.AddReceipts();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<FoodAdder>();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o =>
 {

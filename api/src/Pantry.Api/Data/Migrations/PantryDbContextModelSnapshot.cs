@@ -376,8 +376,6 @@ namespace Pantry.Api.Data.Migrations
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Per100", "Pantry.Api.Products.Product.Per100#Nutrition", b1 =>
                         {
-                            b1.IsRequired();
-
                             b1.Property<decimal>("CarbsG")
                                 .HasPrecision(8, 2)
                                 .HasColumnType("numeric(8,2)");

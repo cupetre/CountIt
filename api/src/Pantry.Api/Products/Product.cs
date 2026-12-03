@@ -14,10 +14,13 @@ public class Product
     public string? Brand { get; set; }
     public string? Barcode { get; set; }
     public FoodCategory Category { get; set; }
-    public required Nutrition Per100 { get; set; }
+
+    /// <summary>Null when nobody has told us yet, which is not the same as zero.</summary>
+    public Nutrition? Per100 { get; set; }
+
     public char? NutriScore { get; set; }
     public int? Nova { get; set; }
-    public NutritionSource Source { get; init; }
+    public NutritionSource Source { get; set; }
     public string? ExternalId { get; init; }
     public decimal? GramsPerPiece { get; set; }
 }

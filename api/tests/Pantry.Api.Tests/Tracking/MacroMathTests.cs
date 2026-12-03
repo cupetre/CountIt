@@ -21,6 +21,10 @@ public class MacroMathTests
         Assert.Equal(MacroTotals.Unknown, MacroMath.For(Per100, 2, Unit.Pcs, null));
 
     [Fact]
+    public void MacroMath_without_nutrition_is_unknown() =>
+        Assert.Equal(MacroTotals.Unknown, MacroMath.For(null, 200, Unit.G, null));
+
+    [Fact]
     public void Adding_something_unknown_marks_the_sum_incomplete()
     {
         Assert.True((new MacroTotals(1, 1, 1, 1) + MacroTotals.Unknown).Incomplete);
