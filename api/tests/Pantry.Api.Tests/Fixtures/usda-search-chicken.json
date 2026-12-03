@@ -1,0 +1,116 @@
+{
+ "totalHits": 1918,
+ "foods": [
+  {
+   "fdcId": 2646170,
+   "description": "Chicken, breast, boneless, skinless, raw",
+   "dataType": "Foundation",
+   "foodNutrients": [
+    {
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 65.8
+    },
+    {
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 1.93
+    },
+    {
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 22.5
+    },
+    {
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 2727569,
+   "description": "Chicken, breast, meat and skin, raw",
+   "dataType": "Foundation",
+   "foodNutrients": [
+    {
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 48.1
+    },
+    {
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 4.78
+    },
+    {
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 21.4
+    },
+    {
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": -0.428
+    }
+   ]
+  },
+  {
+   "fdcId": 171474,
+   "description": "Chicken, broilers or fryers, breast, meat and skin, raw",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientNumber": "269",
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0
+    },
+    {
+     "nutrientNumber": "291",
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0
+    },
+    {
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 63
+    },
+    {
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 20.8
+    },
+    {
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 9.25
+    },
+    {
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 0
+    },
+    {
+     "nutrientNumber": "208",
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 172
+    }
+   ]
+  }
+ ]
+}

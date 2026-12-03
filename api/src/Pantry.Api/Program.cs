@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Auth;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
+using Pantry.Api.Products;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IClock, LjubljanaClock>();
 builder.Services.AddDbContext<PantryDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
 builder.AddPantryAuth();
+builder.AddProducts();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -30,6 +32,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapGet("/api/health", () => TypedResults.Ok(new HealthResponse("ok")));
 
 app.MapAuth();
+app.MapProducts();
 
 app.Run();
 
