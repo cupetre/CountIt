@@ -22,6 +22,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventory/fridge-check.page').then((m) => m.FridgeCheckPage),
       },
       {
+        path: 'inventory/add',
+        loadComponent: () => import('./features/inventory/add-food.page').then((m) => m.AddFoodPage),
+      },
+      {
         path: 'inventory/:id',
         loadComponent: () => import('./features/inventory/item-detail.page').then((m) => m.ItemDetailPage),
       },

@@ -1,13 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, InventoryItem, LOCATIONS, StorageLocation } from '../../core/api/api';
 import { ItemListComponent } from './item-list.component';
 
 @Component({
   selector: 'app-inventory-page',
-  imports: [ItemListComponent, RouterLink],
+  imports: [ItemListComponent, MatButtonModule, RouterLink],
   template: `
-    <h1>Inventory</h1>
+    <header>
+      <h1>Inventory</h1>
+      <a mat-flat-button routerLink="/inventory/add">Add food</a>
+    </header>
     <div class="choices" role="group" aria-label="Show">
       @for (p of places; track p) {
         <button type="button" [attr.aria-pressed]="place() === p" (click)="place.set(p)">{{ p }}</button>
@@ -21,11 +25,15 @@ import { ItemListComponent } from './item-list.component';
       } @else if (all.length) {
         <p>Nothing here.</p>
       } @else {
-        <p>Nothing at home yet. <a routerLink="/scan">Scan a receipt</a> to fill it.</p>
+        <p>Nothing at home yet. <a routerLink="/scan">Scan a receipt</a> or <a routerLink="/inventory/add">add food</a> yourself.</p>
       }
     }
   `,
-  styles: `.choices { margin: 1rem 0; }`,
+  styles: `
+    header { display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; }
+    .choices { margin: 1rem 0; }
+  `,
 })
 export class InventoryPage {
   private readonly api = inject(Api);

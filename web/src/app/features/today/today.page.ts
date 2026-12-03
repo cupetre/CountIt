@@ -24,11 +24,13 @@ import { ItemListComponent } from '../inventory/item-list.component';
       <p class="error" role="alert">{{ error() }}</p>
     }
     <a class="scan" mat-flat-button routerLink="/scan">Scan receipt</a>
+    <a class="add" mat-stroked-button routerLink="/inventory/add">Add food yourself</a>
   `,
   styles: `
     header { display: flex; justify-content: space-between; align-items: start; }
     header a { padding: 0.25rem; color: inherit; }
     .scan { width: 100%; margin-top: 1.5rem; }
+    .add { width: 100%; margin-top: 0.75rem; }
   `,
 })
 export class TodayPage {

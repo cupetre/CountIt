@@ -44,6 +44,7 @@ a { color: var(--mat-sys-primary); }
   margin: 0 auto;
   padding: calc(1.25rem + env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom));
 }
+.back { display: inline-flex; align-items: center; margin: 0 0 0.75rem -0.375rem; text-decoration: none; }
 .muted { color: var(--mat-sys-on-surface-variant); margin: 0; }
 .error { color: var(--mat-sys-error); margin: 0; }
 
@@ -77,7 +78,7 @@ legend, .field { font-size: 0.9375rem; color: var(--mat-sys-on-surface-variant);
 legend { margin-bottom: 0.375rem; }
 .field { display: grid; gap: 0.375rem; justify-items: start; }
 
-input[type='number'], input[type='date'], .search input {
+input[type='text'], input[type='number'], input[type='date'], select, .search input {
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid var(--mat-sys-outline);

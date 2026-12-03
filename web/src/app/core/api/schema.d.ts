@@ -942,7 +942,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["AddItemRequest"];
+                    "application/json": components["schemas"]["AddFoodRequest"];
                 };
             };
             responses: {
@@ -961,13 +961,6 @@ export interface paths {
                     content: {
                         "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                     };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1151,15 +1144,20 @@ export interface components {
             expiresIn: number;
             refreshToken: string;
         };
-        AddItemRequest: {
-            /** Format: uuid */
-            productId: string;
+        AddFoodRequest: {
+            name: null | string;
             /** Format: double */
-            quantity: number;
-            unit: components["schemas"]["Unit"];
-            location: components["schemas"]["StorageLocation"];
+            quantity: null | number;
+            unit: null | components["schemas"]["Unit"];
+            location: null | components["schemas"]["StorageLocation"];
+            category: null | components["schemas"]["FoodCategory"];
             /** Format: date */
             labelExpiry: null | string;
+            /** Format: double */
+            price: null | number;
+            /** Format: double */
+            gramsPerPiece: null | number;
+            per100: null | components["schemas"]["Nutrition"];
         };
         CommitResponse: {
             inventoryItemIds: string[];
@@ -1316,7 +1314,7 @@ export interface components {
             name: string;
             brand: null | string;
             category: components["schemas"]["FoodCategory"];
-            per100: components["schemas"]["Nutrition"];
+            per100: null | components["schemas"]["Nutrition"];
             /** Format: char */
             nutriScore: null | string;
             /** Format: int32 */

@@ -43,19 +43,23 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
       }
 
       <h2>Nutrition</h2>
-      <table>
-        <thead><tr><td></td><th scope="col">Per 100</th><th scope="col">Whole pack</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Energy</th><td>{{ d.product.per100.kcal | number: '1.0-0' }} kcal</td>
-              <td>{{ pack(d, d.perPack.kcal, 'kcal') }}</td></tr>
-          <tr><th scope="row">Protein</th><td>{{ d.product.per100.proteinG | number: '1.0-1' }} g</td>
-              <td>{{ pack(d, d.perPack.proteinG, 'g') }}</td></tr>
-          <tr><th scope="row">Carbs</th><td>{{ d.product.per100.carbsG | number: '1.0-1' }} g</td>
-              <td>{{ pack(d, d.perPack.carbsG, 'g') }}</td></tr>
-          <tr><th scope="row">Fat</th><td>{{ d.product.per100.fatG | number: '1.0-1' }} g</td>
-              <td>{{ pack(d, d.perPack.fatG, 'g') }}</td></tr>
-        </tbody>
-      </table>
+      @if (d.product.per100; as n) {
+        <table>
+          <thead><tr><td></td><th scope="col">Per 100</th><th scope="col">Whole pack</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Energy</th><td>{{ n.kcal | number: '1.0-0' }} kcal</td>
+                <td>{{ pack(d, d.perPack.kcal, 'kcal') }}</td></tr>
+            <tr><th scope="row">Protein</th><td>{{ n.proteinG | number: '1.0-1' }} g</td>
+                <td>{{ pack(d, d.perPack.proteinG, 'g') }}</td></tr>
+            <tr><th scope="row">Carbs</th><td>{{ n.carbsG | number: '1.0-1' }} g</td>
+                <td>{{ pack(d, d.perPack.carbsG, 'g') }}</td></tr>
+            <tr><th scope="row">Fat</th><td>{{ n.fatG | number: '1.0-1' }} g</td>
+                <td>{{ pack(d, d.perPack.fatG, 'g') }}</td></tr>
+          </tbody>
+        </table>
+      } @else {
+        <p>Not known yet. You can fill it in the next time you add this food.</p>
+      }
       <dl>
         <div><dt>Protein per 100 kcal</dt><dd>{{ d.item.proteinPer100Kcal ?? '–' }} g</dd></div>
         <div><dt>Protein per euro</dt><dd>{{ d.proteinPerEuro ?? '–' }} g</dd></div>
@@ -92,7 +96,6 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
     }
   `,
   styles: `
-    .back { display: inline-flex; align-items: center; margin: 0 0 0.75rem -0.375rem; text-decoration: none; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
     .field { margin-top: 1rem; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

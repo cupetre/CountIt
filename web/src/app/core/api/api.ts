@@ -16,14 +16,15 @@ export type Product = Schemas['ProductResponse'];
 export type InventoryItem = Schemas['InventoryItemResponse'];
 export type InventoryDetail = Schemas['InventoryDetailResponse'];
 export type ItemEdit = Partial<Schemas['UpdateItemRequest']>;
+export type NewFood = Partial<Schemas['AddFoodRequest']>;
 export type ConsumeResult = Schemas['ConsumeResult'];
 
 export const LOCATIONS: StorageLocation[] = ['Fridge', 'Freezer', 'Pantry'];
 
 /** What to tell the user when a request fails. */
 export function errorText(e: unknown): string {
-  const detail = e instanceof HttpErrorResponse ? (e.error?.detail as string | undefined) : undefined;
-  return detail ?? "That didn't work. Check your connection and try again.";
+  const body = e instanceof HttpErrorResponse ? (e.error as { detail?: string; errors?: Record<string, string[]> } | null) : null;
+  return body?.detail ?? Object.values(body?.errors ?? {})[0]?.[0] ?? "That didn't work. Check your connection and try again.";
 }
 
 @Injectable({ providedIn: 'root' })
@@ -48,6 +49,7 @@ export class Api {
 
   inventory = () => this.send(this.http.get<InventoryItem[]>('/api/inventory'));
   useSoon = () => this.send(this.http.get<InventoryItem[]>('/api/inventory/use-soon'));
+  addFood = (food: NewFood) => this.send(this.http.post('/api/inventory', food));
   item = (id: string) => this.send(this.http.get<InventoryDetail>(`/api/inventory/${id}`));
   editItem = (id: string, edit: ItemEdit) => this.send(this.http.patch(`/api/inventory/${id}`, edit));
   consume = (id: string, quantity: number, kind: ConsumptionKind) =>
