@@ -1,8 +1,12 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Pantry.Api.Auth;
 
 namespace Pantry.Api.Data;
 
-public class PantryDbContext(DbContextOptions<PantryDbContext> options) : DbContext(options)
+public class PantryDbContext(DbContextOptions<PantryDbContext> options)
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

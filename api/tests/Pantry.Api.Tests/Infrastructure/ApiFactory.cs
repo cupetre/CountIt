@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -18,8 +19,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return container;
     });
 
+    public const string Email = "owner@example.com";
+    public const string Password = "Test-password-1";
+
     private readonly List<Action<IServiceCollection>> _overrides = [];
     private string _connectionString = "";
+
+    // The login cookie is Secure, so clients must talk https.
+    public ApiFactory() => ClientOptions.BaseAddress = new Uri("https://localhost");
 
     /// <summary>Swaps a service for a fake. Call before the first client or service is created.</summary>
     public void Replace<TService>(TService impl) where TService : class =>
@@ -45,11 +52,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services => _overrides.ForEach(apply => apply(services)));
     }
 
-    // The login cookie is Secure, so clients must talk https.
-    protected override void ConfigureClient(HttpClient client)
+    /// <summary>A client signed in as the only user, who is registered on first use.</summary>
+    public async Task<HttpClient> CreateAuthedClientAsync()
     {
-        base.ConfigureClient(client);
-        client.BaseAddress = new Uri("https://localhost");
+        var client = CreateClient();
+        var credentials = new { email = Email, password = Password };
+        await client.PostAsJsonAsync("/api/auth/register", credentials); // 403 when already registered
+        (await client.PostAsJsonAsync("/api/auth/login?useCookies=true", credentials)).EnsureSuccessStatusCode();
+        return client;
     }
 
     Task IAsyncLifetime.DisposeAsync() => base.DisposeAsync().AsTask();
