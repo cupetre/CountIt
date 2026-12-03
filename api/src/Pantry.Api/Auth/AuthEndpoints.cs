@@ -14,7 +14,13 @@ public static class AuthEndpoints
     public static void AddPantryAuth(this WebApplicationBuilder builder)
     {
         builder.Services.AddAuthorization();
-        builder.Services.AddIdentityApiEndpoints<AppUser>().AddEntityFrameworkStores<PantryDbContext>();
+        builder.Services.AddIdentityApiEndpoints<AppUser>(o =>
+        {
+            // Length beats character rules.
+            o.Password.RequiredLength = 10;
+            o.Password.RequireDigit = o.Password.RequireUppercase = false;
+            o.Password.RequireLowercase = o.Password.RequireNonAlphanumeric = false;
+        }).AddEntityFrameworkStores<PantryDbContext>();
         builder.Services.ConfigureApplicationCookie(o =>
         {
             o.Cookie.SameSite = SameSiteMode.Strict;

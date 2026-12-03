@@ -1,0 +1,27 @@
+import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+
+@Component({
+  selector: 'app-more-page',
+  imports: [MatButtonModule, RouterLink],
+  template: `
+    <h1>More</h1>
+    <p class="muted">Signed in as {{ auth.user()?.email }}</p>
+    <div class="actions">
+      <a mat-stroked-button routerLink="/inventory/check">Weekly fridge check</a>
+      <button mat-stroked-button (click)="logout()">Sign out</button>
+    </div>
+  `,
+  styles: `.actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }`,
+})
+export class MorePage {
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected async logout(): Promise<void> {
+    await this.auth.logout();
+    await this.router.navigateByUrl('/login');
+  }
+}

@@ -1,0 +1,37 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: mat.$green-palette,
+      typography: 'Instrument Sans Variable, system-ui, sans-serif',
+      density: 0,
+    )
+  );
+  --urgent: light-dark(#b3261e, #ffb4ab);
+  --soon: light-dark(#8a5300, #ffb95c);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 360px;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
+h2 { font-size: 1.125rem; line-height: 1.3; font-weight: 650; margin: 1.75rem 0 0.5rem; }
+a { color: var(--mat-sys-primary); }
+
+.page {
+  display: block;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(1.25rem + env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom));
+}
+.muted { color: var(--mat-sys-on-surface-variant); margin: 0; }
+.error { color: var(--mat-sys-error); margin: 0; }
