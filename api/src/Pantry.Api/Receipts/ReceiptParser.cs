@@ -27,8 +27,8 @@ public class ReceiptParser(IClaudeClient claude, IOptions<ClaudeOptions> options
         - count: how many were bought. weight_kg: only for goods weighed at the till. pack_amount and pack_unit: the
           size of one package when the line shows it or the product makes it certain (10 eggs, 1 l milk), else null.
         - is_food is false for deposits ("povratna embalaža"), bags ("vrečka"), discounts and everything not eaten or drunk.
-        - guess_name_local: the name as it would appear on the package. guess_name_en: a generic English name, such as
-          "chicken breast raw".
+        - guess_name_local: the name as it would appear on the package. guess_name_en: a generic English name
+          that starts with the food itself, such as "chicken breast raw" or "yogurt plain".
         - grams_per_piece: typical weight of one piece when the product is counted, else null.
         - est_per100: your estimate per 100 g or 100 ml. Zeros for things that are not food.
         - confidence: from 0 to 1, how sure you are about what the product is.

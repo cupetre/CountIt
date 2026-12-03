@@ -1,0 +1,59 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom, Observable } from 'rxjs';
+import { components } from './schema';
+
+type Schemas = components['schemas'];
+export type Unit = Schemas['Unit'];
+export type StorageLocation = Schemas['StorageLocation'];
+export type FoodCategory = Schemas['FoodCategory'];
+export type ConsumptionKind = Schemas['ConsumptionKind'];
+export type Receipt = Schemas['ReceiptResponse'];
+export type ReceiptLine = Schemas['ReceiptLineResponse'];
+export type ReceiptSummary = Schemas['ReceiptSummary'];
+export type LineEdit = Partial<Schemas['EditLineRequest']>;
+export type Product = Schemas['ProductResponse'];
+export type InventoryItem = Schemas['InventoryItemResponse'];
+export type InventoryDetail = Schemas['InventoryDetailResponse'];
+export type ItemEdit = Partial<Schemas['UpdateItemRequest']>;
+export type ConsumeResult = Schemas['ConsumeResult'];
+
+export const LOCATIONS: StorageLocation[] = ['Fridge', 'Freezer', 'Pantry'];
+
+/** What to tell the user when a request fails. */
+export function errorText(e: unknown): string {
+  const detail = e instanceof HttpErrorResponse ? (e.error?.detail as string | undefined) : undefined;
+  return detail ?? "That didn't work. Check your connection and try again.";
+}
+
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  receipts = () => this.send<ReceiptSummary[]>(this.http.get<ReceiptSummary[]>('/api/receipts'));
+  receipt = (id: string) => this.send(this.http.get<Receipt>(`/api/receipts/${id}`));
+  retryReceipt = (id: string) => this.send(this.http.post(`/api/receipts/${id}/retry`, null));
+  commitReceipt = (id: string) => this.send(this.http.post(`/api/receipts/${id}/commit`, null));
+  editLine = (receiptId: string, lineId: string, edit: LineEdit) =>
+    this.send(this.http.put(`/api/receipts/${receiptId}/lines/${lineId}`, edit));
+  uploadReceipt(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.send(this.http.post<{ id: string }>('/api/receipts', form));
+  }
+
+  searchProducts = (q: string, category: FoodCategory) =>
+    this.send(this.http.get<Product[]>('/api/products/search', { params: { q, category } }));
+  rateProduct = (id: string, rating: number) => this.send(this.http.put(`/api/products/${id}/rating`, { rating }));
+
+  inventory = () => this.send(this.http.get<InventoryItem[]>('/api/inventory'));
+  useSoon = () => this.send(this.http.get<InventoryItem[]>('/api/inventory/use-soon'));
+  item = (id: string) => this.send(this.http.get<InventoryDetail>(`/api/inventory/${id}`));
+  editItem = (id: string, edit: ItemEdit) => this.send(this.http.patch(`/api/inventory/${id}`, edit));
+  consume = (id: string, quantity: number, kind: ConsumptionKind) =>
+    this.send(this.http.post<ConsumeResult>(`/api/inventory/${id}/consume`, { quantity, kind }));
+
+  private send<T>(request: Observable<T>): Promise<T> {
+    return firstValueFrom(request);
+  }
+}

@@ -36,8 +36,9 @@ public class ProductResolverTests : IAsyncLifetime
         return ((IAsyncLifetime)_factory).DisposeAsync();
     }
 
-    private static ParsedLine Line(string raw = "SKYR NAT", FoodCategory category = FoodCategory.Dairy, double confidence = 0.9) =>
-        new(raw, 1, Unit.Pcs, 1.99m, true, "Skyr naravni", "skyr plain", category, 150, Per100, confidence);
+    private static ParsedLine Line(string raw = "SKYR NAT", FoodCategory category = FoodCategory.Dairy, double confidence = 0.9,
+        string nameEn = "skyr plain") =>
+        new(raw, 1, Unit.Pcs, 1.99m, true, "Skyr naravni", nameEn, category, 150, Per100, confidence);
 
     [Fact]
     public async Task Resolver_prefers_alias_and_autoaccepts()
@@ -79,6 +80,15 @@ public class ProductResolverTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Resolver_ignores_a_hit_that_is_a_different_food()
+    {
+        // What USDA really answers for "skyr plain".
+        _usda.Result = new UsdaFood("555", "Croutons, plain", Per100);
+        var match = await Resolver.ResolveAsync(_userId, "Lidl", Line(confidence: 1), default);
+        Assert.Equal((MatchSource.Estimate, false), (match.Source, match.AutoAccept));
+    }
+
+    [Fact]
     public async Task Resolver_reuses_existing_product_by_external_id()
     {
         _off.Result = new OffProduct("222", "Skyr", null, Per100, null, null);
@@ -93,7 +103,7 @@ public class ProductResolverTests : IAsyncLifetime
     {
         _off.Result = new OffProduct("333", "Banana chips", null, Per100, null, null);
         _usda.Result = new UsdaFood("444", "Bananas, raw", new(89, 1.1m, 23, 0.3m, 2.6m, 12, 0));
-        var match = await Resolver.ResolveAsync(_userId, "Lidl", Line("BANANE", FoodCategory.Fruit), default);
+        var match = await Resolver.ResolveAsync(_userId, "Lidl", Line("BANANE", FoodCategory.Fruit, nameEn: "banana raw"), default);
         Assert.Equal(MatchSource.Usda, match.Source);
         Assert.Equal(150m, (await Db.Products.SingleAsync()).GramsPerPiece);
     }

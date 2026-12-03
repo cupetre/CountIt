@@ -17,6 +17,18 @@ export const routes: Routes = [
         path: 'inventory',
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
       },
+      {
+        path: 'inventory/check',
+        loadComponent: () => import('./features/inventory/fridge-check.page').then((m) => m.FridgeCheckPage),
+      },
+      {
+        path: 'inventory/:id',
+        loadComponent: () => import('./features/inventory/item-detail.page').then((m) => m.ItemDetailPage),
+      },
+      {
+        path: 'receipts/:id',
+        loadComponent: () => import('./features/receipt-review/receipt-review.page').then((m) => m.ReceiptReviewPage),
+      },
       { path: 'log', loadComponent: () => import('./features/log/log.page').then((m) => m.LogPage) },
       { path: 'more', loadComponent: () => import('./features/more/more.page').then((m) => m.MorePage) },
     ],

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "api", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "api/src/Pantry.Api"], "port": 5080 },
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["start", "--prefix", "web"], "port": 4200 }
+  ]
+}

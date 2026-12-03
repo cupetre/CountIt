@@ -1,4 +1,50 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { Api, errorText, InventoryItem } from '../../core/api/api';
+import { IconComponent } from '../../shell/icon.component';
+import { ItemListComponent } from '../inventory/item-list.component';
 
-@Component({ selector: 'app-today-page', template: `<h1>Today</h1>` })
-export class TodayPage {}
+@Component({
+  selector: 'app-today-page',
+  imports: [IconComponent, ItemListComponent, MatButtonModule, RouterLink],
+  template: `
+    <header>
+      <h1>Use soon</h1>
+      <a routerLink="/more" aria-label="More"><app-icon name="more" /></a>
+    </header>
+    @if (items(); as soon) {
+      @if (soon.length) {
+        <app-item-list [items]="soon" (changed)="load()" />
+      } @else {
+        <p>Nothing goes off in the next 3 days.</p>
+      }
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <a class="scan" mat-flat-button routerLink="/scan">Scan receipt</a>
+  `,
+  styles: `
+    header { display: flex; justify-content: space-between; align-items: start; }
+    header a { padding: 0.25rem; color: inherit; }
+    .scan { width: 100%; margin-top: 1.5rem; }
+  `,
+})
+export class TodayPage {
+  private readonly api = inject(Api);
+  protected readonly items = signal<InventoryItem[] | null>(null);
+  protected readonly error = signal('');
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    try {
+      this.items.set(await this.api.useSoon());
+    } catch (e) {
+      this.error.set(errorText(e));
+    }
+  }
+}

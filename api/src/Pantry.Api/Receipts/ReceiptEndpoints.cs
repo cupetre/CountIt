@@ -45,6 +45,8 @@ public static class ReceiptEndpoints
             c.BaseAddress = new Uri("https://api.anthropic.com");
             c.Timeout = TimeSpan.FromMinutes(5);
         });
+        if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configuration["Claude:ApiKey"]))
+            builder.Services.AddSingleton<IClaudeClient, SampleReceiptClient>();
         builder.Services.AddSingleton<IImageStore, FileImageStore>();
         builder.Services.AddSingleton<ReceiptQueue>();
         builder.Services.AddScoped<IReceiptParser, ReceiptParser>();
