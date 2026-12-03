@@ -60,6 +60,10 @@ const KINDS: [FoodCategory, string][] = [
         </div>
       </div>
 
+      @if (nutritionText()) {
+        <p class="muted">{{ nutritionText() }}</p>
+      }
+
       <details>
         <summary>More details (optional)</summary>
         <div class="more">
@@ -170,6 +174,17 @@ export class AddFoodPage implements OnInit {
   protected readonly carbs = signal<number | null>(null);
   protected readonly fat = signal<number | null>(null);
 
+  /** What the entered amount holds, or 100 g of it while the amount isn't known. */
+  protected readonly nutritionText = computed(() => {
+    const values = [this.kcal(), this.protein(), this.carbs(), this.fat()];
+    if (values.some((v) => v === null)) return '';
+    const quantity = this.quantity() ?? 0;
+    const grams = this.unit() === 'Pcs' ? quantity * (this.gramsPerPiece() ?? 0) : quantity;
+    const [kcal, protein, carbs, fat] = values.map((v) => Math.round((v! * (grams > 0 ? grams : 100)) / 100));
+    const amount = grams > 0 ? formatQuantity(quantity, this.unit()) : `100 ${this.unit() === 'Ml' ? 'ml' : 'g'}`;
+    return `${amount}: ${kcal} kcal · ${protein} g protein · ${carbs} g carbs · ${fat} g fat`;
+  });
+
   protected readonly canAdd = computed(() => this.name().trim() !== '' && (this.quantity() ?? 0) > 0);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -196,6 +211,7 @@ export class AddFoodPage implements OnInit {
     this.product = product;
     this.name.set(product.name);
     this.suggestions.set([]);
+    this.showDetails(product);
     if (product.category === 'Other')
       this.hint.set("Pantry doesn't know what kind of food this is. Set it under More details for a better expiry guess.");
     if (product.packAmount && product.packUnit) {
@@ -205,10 +221,21 @@ export class AddFoodPage implements OnInit {
   }
 
   protected typed(name: string): void {
-    this.product = null; // Another name means another product.
+    if (this.product) this.showDetails(null); // Another name means another food, with other nutrition.
+    this.product = null;
     clearTimeout(this.timer);
     if (name.trim().length < 2) this.suggestions.set([]);
     else this.timer = setTimeout(() => void this.suggest(name), 200);
+  }
+
+  private showDetails(product: Product | null): void {
+    const n = product?.per100;
+    this.kcal.set(n?.kcal ?? null);
+    this.protein.set(n?.proteinG ?? null);
+    this.carbs.set(n?.carbsG ?? null);
+    this.fat.set(n?.fatG ?? null);
+    this.gramsPerPiece.set(product?.gramsPerPiece ?? null);
+    this.category.set(product && product.category !== 'Other' ? (product.category ?? '') : '');
   }
 
   private async suggest(name: string): Promise<void> {
@@ -233,14 +260,19 @@ export class AddFoodPage implements OnInit {
       food.name = name;
       if (this.barcode) food.barcode = this.barcode;
     }
-    if (this.category()) food.category = this.category() as FoodCategory;
+    // Details that came with the picked food stay out, so it's used as it is. Only what you changed is sent.
+    const known = this.product;
+    const grams = this.gramsPerPiece();
+    if (this.category() && this.category() !== known?.category) food.category = this.category() as FoodCategory;
     if (this.labelExpiry()) food.labelExpiry = this.labelExpiry();
     if (this.location()) food.location = this.location();
     if (this.price() !== null) food.price = this.price();
-    if (this.unit() === 'Pcs' && this.gramsPerPiece() !== null) food.gramsPerPiece = this.gramsPerPiece();
+    if (this.unit() === 'Pcs' && grams !== null && grams !== known?.gramsPerPiece) food.gramsPerPiece = grams;
     if (filled.length === 4) {
       const [kcal, proteinG, carbsG, fatG] = filled;
-      food.per100 = { kcal, proteinG, carbsG, fatG, fiberG: null, sugarG: null, saltG: null };
+      const n = known?.per100;
+      if (n?.kcal !== kcal || n.proteinG !== proteinG || n.carbsG !== carbsG || n.fatG !== fatG)
+        food.per100 = { fiberG: null, sugarG: null, saltG: null, ...n, kcal, proteinG, carbsG, fatG };
     }
 
     this.busy.set(true);

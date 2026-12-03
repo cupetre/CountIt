@@ -123,4 +123,34 @@ describe('AddFoodPage', () => {
     await add();
     expect(http.expectOne('/api/inventory').request.body).toEqual({ productId: 'p1', quantity: 400, unit: 'G' });
   });
+
+  const skyr = {
+    id: 'p1', name: 'Skyr', brand: null, category: 'Dairy', packAmount: 400, packUnit: 'G', gramsPerPiece: null,
+    per100: { kcal: 63, proteinG: 11, carbsG: 4, fatG: 0.2, fiberG: null, sugarG: 4, saltG: 0.1 },
+  };
+  const value = (el: HTMLElement, name: string) => el.querySelector<HTMLInputElement>(`[name=${name}]`)!.value;
+
+  it('picking a food fills in its nutrition and shows what your amount holds', async () => {
+    const { add, el, http } = await scan(skyr);
+    expect(['kcal', 'protein', 'carbs', 'fat', 'category'].map((n) => value(el, n))).toEqual(['63', '11', '4', '0.2', 'Dairy']);
+    expect(el.textContent).toContain('400 g: 252 kcal · 44 g protein · 16 g carbs · 1 g fat');
+    await add();
+    // Nothing was changed, so the shared product is used as it is.
+    expect(http.expectOne('/api/inventory').request.body).toEqual({ productId: 'p1', quantity: 400, unit: 'G' });
+  });
+
+  it('sends nutrition you corrected', async () => {
+    const { add, http, type } = await scan(skyr);
+    type('kcal', '70');
+    await add();
+    expect(http.expectOne('/api/inventory').request.body.per100.kcal).toBe(70);
+  });
+
+  it('a different name drops the nutrition of the food you picked', async () => {
+    const { el, settle, type } = await scan(skyr);
+    type('name', 'Vinegar');
+    await settle();
+    expect([value(el, 'kcal'), value(el, 'category')]).toEqual(['', '']);
+    expect(el.textContent).not.toContain('kcal ·');
+  });
 });
