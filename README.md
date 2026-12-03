@@ -14,7 +14,7 @@ npm ci --prefix web
 ```
 
 Then double-click `start.cmd`. It starts the database, the API and the web app, and opens http://localhost:4200.
-To stop, close the two minimised windows named "Pantry API" and "Pantry web".
+To stop, close the two minimised command windows it opened.
 
 ## Real receipts
 
