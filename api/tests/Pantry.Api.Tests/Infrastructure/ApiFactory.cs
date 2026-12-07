@@ -25,6 +25,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string Password = "Test-password-1";
 
     private readonly List<Action<IServiceCollection>> _overrides = [];
+    private readonly Dictionary<string, string> _settings = [];
+
+    public void Setting(string key, string value) => _settings[key] = value;
     private string _connectionString = "";
 
     // The login cookie is Secure, so clients must talk https.
@@ -52,6 +55,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseSetting("ConnectionStrings:Db", _connectionString);
         builder.UseSetting("Catalogue:SeedPlainFoods", "false"); // tests that want them add them
+        foreach (var (key, value) in _settings) builder.UseSetting(key, value);
         builder.ConfigureTestServices(services => _overrides.ForEach(apply => apply(services)));
     }
 

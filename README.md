@@ -15,14 +15,19 @@ You need .NET 10, Node 24 and Docker Desktop. Install the web packages once:
 npm ci --prefix web
 ```
 
-Then double-click `start.cmd`. It starts the database, the API and the web app, and opens http://localhost:4200.
-To stop, close the two minimised command windows it opened.
+Then double-click `start.cmd`. It starts the database, builds the app and starts Pantry, which serves both this laptop
+(http://localhost:5080) and your phone. It opens the app here and shows the phone addresses. To stop, close the
+minimised window named "Pantry".
 
 ## On your phone
 
-With the app running, double-click `phone.cmd` and open the address it shows on a phone on the same Wi-Fi. Windows asks
-once to allow Node.js through the firewall. Use it only on a network you trust, and close its window when you're done.
+Connect your phone to the same Wi-Fi, or by USB cable with USB tethering on, and open the address `start.cmd` shows.
+`phone.cmd` shows the addresses again. The first time, Windows asks to let Pantry through the firewall. Use it only on
+a network you trust.
 
+## For development
+
+`npm start --prefix web` runs the web app with live reload at http://localhost:4200, next to the API.
 ## Product catalogue
 
 Barcodes and name suggestions use our own copy of [Open Food Facts](https://openfoodfacts.org) (Open Database License):

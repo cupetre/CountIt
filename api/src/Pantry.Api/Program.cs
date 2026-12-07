@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi;
 using Pantry.Api.Auth;
 using Pantry.Api.Common;
@@ -54,6 +55,25 @@ if (args is ["import-catalogue", ..])
 }
 
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+// The finished web app, when there is one. Saves running a separate web server on the laptop.
+if (app.Configuration["Web:Root"] is { Length: > 0 } webRoot && Directory.Exists(webRoot))
+{
+    var files = new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(Path.GetFullPath(webRoot)),
+        // File names change with every build, except these, which must always be checked for a newer version.
+        OnPrepareResponse = c =>
+        {
+            if (c.File.Name is "index.html" or "ngsw.json" or "ngsw-worker.js" or "manifest.webmanifest")
+                c.Context.Response.Headers.CacheControl = "no-cache";
+        },
+    };
+    app.UseStaticFiles(files);
+    // Every page address gets the app. Paths with a dot are files, and an unknown /api address stays "not found".
+    app.MapFallbackToFile("index.html", files);
+    app.Map("/api/{**rest}", () => Results.NotFound());
+}
 
 app.MapGet("/api/health", () => TypedResults.Ok(new HealthResponse("ok")));
 
