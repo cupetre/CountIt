@@ -30,6 +30,12 @@ public static class ReceiptNormalizer
                 line.GuessNameLocal, line.GuessNameEn, line.Category, line.GramsPerPiece, line.EstPer100, line.Confidence));
         }
 
+        // A product scanned twice is printed twice. One line is easier to review.
+        lines = lines.GroupBy(l => l.RawText).Select(same => same.Count() == 1 ? same.First() : same.First() with
+        {
+            Quantity = same.Sum(l => l.Quantity), LineTotal = same.Sum(l => l.LineTotal), Confidence = same.Min(l => l.Confidence),
+        }).ToList();
+
         // Whole minutes, so two photos of one receipt compare as equal.
         var utc = raw.PurchasedAt.ToUniversalTime();
         return new ParsedReceipt(

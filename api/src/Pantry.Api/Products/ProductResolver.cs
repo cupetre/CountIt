@@ -92,12 +92,17 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
     private async Task<Product?> FromUsda(ParsedLine line, CancellationToken ct) =>
         await FromPlainFoods(line, ct) ?? await FromUsdaOnline(line, ct);
 
+    /// <summary>The English guess must fit, or the plain food's Slovenian name must appear in the local name.</summary>
     private async Task<Product?> FromPlainFoods(ParsedLine line, CancellationToken ct) =>
         (await db.Products
-            .Where(p => p.UserId == null && p.Source == NutritionSource.Usda && p.LocalName != null && p.Category == line.Category)
-            .ToListAsync(ct))
-        .Where(p => FoodNames.Fits(p.Name, line.GuessNameEn))
+            .Where(p => p.UserId == null && p.Source == NutritionSource.Usda && p.LocalName != null).ToListAsync(ct))
+        .Where(p => SameKind(p.Category, line.Category)
+                    && (FoodNames.Fits(p.Name, line.GuessNameEn) || Ingredient.Mentions(line.GuessNameLocal, Ingredient.Words(p.LocalName!))))
         .MaxBy(p => p.Name.Length);
+
+    // Claude and our list don't always agree whether cabbage is a leafy vegetable.
+    private static bool SameKind(FoodCategory a, FoodCategory b) =>
+        a == b || (a is FoodCategory.LeafyVeg or FoodCategory.OtherVeg && b is FoodCategory.LeafyVeg or FoodCategory.OtherVeg);
 
     private async Task<Product?> FromUsdaOnline(ParsedLine line, CancellationToken ct)
     {

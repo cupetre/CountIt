@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
+using Pantry.Api.Common;
 using Pantry.Api.Tests.Infrastructure;
 
 namespace Pantry.Api.Tests.Products;
@@ -53,6 +54,22 @@ public class PlainFoodsTests : AppTest
         Usda.Result = null;
         var receipt = await ScanAsync();
         Assert.Equal(("Chicken breast", MatchSource.Usda), (receipt.Lines[0].ProductName, receipt.Lines[0].MatchSource));
+    }
+
+    [Theory]
+    [InlineData("Belo zelje", "white cabbage", FoodCategory.LeafyVeg, "Cabbage")]
+    [InlineData("Smetana za kuhanje", "cooking cream", FoodCategory.Dairy, null)]
+    public async Task Receipt_line_finds_a_plain_food_by_its_slovenian_name(string local, string english, FoodCategory kind, string? expected)
+    {
+        Usda.Result = null;
+        var line = new ParsedLine(local.ToUpperInvariant(), 1, Unit.Pcs, 1, true, local, english, kind, null, null, 0.9);
+        var name = await InDb(async db =>
+        {
+            var match = await new ProductResolver(db, Off, Usda).ResolveAsync(
+                await db.Users.Select(u => u.Id).SingleAsync(), "Lidl", line, default);
+            return match.Source == MatchSource.Usda ? (await db.Products.FindAsync(match.ProductId))!.Name : null;
+        });
+        Assert.Equal(expected, name);
     }
 
     [Theory]

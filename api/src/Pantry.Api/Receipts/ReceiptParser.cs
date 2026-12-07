@@ -25,7 +25,9 @@ public class ReceiptParser(IClaudeClient claude, IOptions<ClaudeOptions> options
         - purchased_at: the printed local date and time with its offset, +01:00 in winter or +02:00 in summer.
         - Discounts ("POPUST", "AKCIJA") are separate lines with a negative line_total, right below the product.
         - count: how many were bought. weight_kg: only for goods weighed at the till. pack_amount and pack_unit: the
-          size of one package when the line shows it or the product makes it certain (10 eggs, 1 l milk), else null.
+          size of one package. Use the size printed on the line. If none is printed, give the usual size of that product
+          in Slovenian shops when you know it (a skyr cup is 150 g, grated cheese 200 g, a pack of chicken about 500 g,
+          10 eggs, 1 l milk). Null only when you can't tell. The user checks these.
         - is_food is false for deposits ("povratna embalaža"), bags ("vrečka"), discounts and everything not eaten or drunk.
         - guess_name_local: the name as it would appear on the package. guess_name_en: a generic English name
           that starts with the food itself, such as "chicken breast raw" or "yogurt plain".

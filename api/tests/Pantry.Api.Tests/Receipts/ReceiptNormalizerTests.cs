@@ -42,6 +42,13 @@ public class ReceiptNormalizerTests
     }
 
     [Fact]
+    public void Same_product_on_two_lines_becomes_one()
+    {
+        var line = Assert.Single(Normalize(Line("SKYR S SAD", total: 0.69m), Line("SKYR S SAD", total: 0.69m)).Lines);
+        Assert.Equal((2m, 1.38m), (line.Quantity, line.LineTotal));
+    }
+
+    [Fact]
     public void Discount_with_nothing_above_is_dropped() =>
         Assert.Equal(1m, Assert.Single(Normalize(Line(total: -1), Line(total: 1)).Lines).LineTotal);
 
