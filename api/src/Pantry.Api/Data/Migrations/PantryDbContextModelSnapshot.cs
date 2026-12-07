@@ -637,6 +637,121 @@ namespace Pantry.Api.Data.Migrations
                     b.ToTable("Recipes");
                 });
 
+            modelBuilder.Entity("Pantry.Api.Tracking.BodyMetric", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(10, 1)
+                        .HasColumnType("numeric(10,1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "LocalDate")
+                        .IsUnique();
+
+                    b.ToTable("BodyMetrics");
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.Profile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Activity")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("BirthDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Goal")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("HeightCm")
+                        .HasPrecision(10, 1)
+                        .HasColumnType("numeric(10,1)");
+
+                    b.Property<string>("Sex")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TrainingDays")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("Profiles");
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.TargetsSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "RestDay", "Pantry.Api.Tracking.TargetsSet.RestDay#MacroTargets", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("CarbsG")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("FatG")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Kcal")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("ProteinG")
+                                .HasColumnType("integer");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "TrainingDay", "Pantry.Api.Tracking.TargetsSet.TrainingDay#MacroTargets", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("CarbsG")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("FatG")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Kcal")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("ProteinG")
+                                .HasColumnType("integer");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ValidFrom")
+                        .IsUnique();
+
+                    b.ToTable("TargetsSets");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -790,6 +905,33 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Pantry.Api.Recipes.Recipe", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.BodyMetric", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.Profile", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.TargetsSet", b =>
                 {
                     b.HasOne("Pantry.Api.Auth.AppUser", null)
                         .WithMany()

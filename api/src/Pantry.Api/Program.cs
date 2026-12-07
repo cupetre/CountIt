@@ -10,6 +10,7 @@ using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
 using Pantry.Api.Recipes;
+using Pantry.Api.Tracking;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,6 +84,7 @@ app.MapProducts();
 app.MapReceipts();
 app.MapInventory();
 app.MapRecipes();
+app.MapNutrition();
 
 app.Run();
 

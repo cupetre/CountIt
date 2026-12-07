@@ -7,6 +7,7 @@ using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
 using Pantry.Api.Recipes;
+using Pantry.Api.Tracking;
 
 namespace Pantry.Api.Data;
 
@@ -21,6 +22,9 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<ConsumptionEvent> ConsumptionEvents => Set<ConsumptionEvent>();
     public DbSet<ProductRating> ProductRatings => Set<ProductRating>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<Profile> Profiles => Set<Profile>();
+    public DbSet<TargetsSet> TargetsSets => Set<TargetsSet>();
+    public DbSet<BodyMetric> BodyMetrics => Set<BodyMetric>();
 
     // The database folds accents the way TextNormalizer does, because TextNormalizer makes the list.
     private const string Accents = "čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ";
@@ -89,6 +93,28 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasKey(r => new { r.UserId, r.ProductId });
             e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
             e.HasOne<Product>().WithMany().HasForeignKey(r => r.ProductId);
+        });
+        builder.Entity<Profile>(e =>
+        {
+            e.HasKey(p => p.UserId);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId);
+            e.Property(p => p.TrainingDays).HasConversion(
+                days => string.Join(',', days),
+                text => text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<DayOfWeek>).ToList(),
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<DayOfWeek>>(
+                    (a, b) => a!.SequenceEqual(b!), d => d.Aggregate(0, (h, x) => h * 7 + (int)x), d => d.ToList()));
+        });
+        builder.Entity<TargetsSet>(e =>
+        {
+            e.ComplexProperty(t => t.TrainingDay);
+            e.ComplexProperty(t => t.RestDay);
+            e.HasIndex(t => new { t.UserId, t.ValidFrom }).IsUnique();
+            e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId);
+        });
+        builder.Entity<BodyMetric>(e =>
+        {
+            e.HasIndex(b => new { b.UserId, b.LocalDate }).IsUnique();
+            e.HasOne<AppUser>().WithMany().HasForeignKey(b => b.UserId);
         });
         builder.Entity<Recipe>().HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
         builder.Entity<ReceiptLine>().Property(l => l.LineTotal).HasPrecision(10, 2);
