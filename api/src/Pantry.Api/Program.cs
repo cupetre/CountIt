@@ -46,6 +46,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<PantryDbContext>();
     await db.Database.MigrateAsync();
     if (app.Configuration.GetValue("Catalogue:SeedPlainFoods", true)) await PlainFoods.SeedAsync(db, default);
+    await Invites.SeedAsync(db, app.Configuration["Auth:InviteEmails"], scope.ServiceProvider.GetRequiredService<IClock>(), default);
 }
 
 // dotnet run --project api/src/Pantry.Api -- import-catalogue [file or address]

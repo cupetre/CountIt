@@ -134,6 +134,32 @@ public class AuthTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Emails_in_the_settings_are_invited_at_start()
+    {
+        var factory = new ApiFactory();
+        factory.Setting("Auth:OwnerEmail", "owner@example.com");
+        factory.Setting("Auth:InviteEmails", " Ana@Example.com, bo@example.com ,ana@example.com");
+        await factory.InitializeAsync();
+        try
+        {
+            var client = factory.CreateClient();
+            foreach (var email in new[] { "ana@example.com", "bo@example.com" })
+                Assert.Equal(HttpStatusCode.OK,
+                    (await client.PostAsJsonAsync("/api/auth/register", new { email, password = ApiFactory.Password })).StatusCode);
+            var stranger = await client.PostAsJsonAsync("/api/auth/register", new { email = "cy@example.com", password = ApiFactory.Password });
+            Assert.Equal(HttpStatusCode.Forbidden, stranger.StatusCode);
+
+            var owner = await factory.CreateAuthedClientAsync();
+            var list = await owner.GetFromJsonAsync<JsonElement>("/api/invites");
+            Assert.Equal(2, list.GetArrayLength());
+        }
+        finally
+        {
+            await ((IAsyncLifetime)factory).DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task Live_server_owner_comes_from_settings_even_after_others_join()
     {
         var factory = new ApiFactory();

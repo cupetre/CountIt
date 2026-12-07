@@ -23,6 +23,7 @@ services:
     environment:
       ConnectionStrings__Db: Host=db;Database=pantry;Username=pantry;Password=${POSTGRES_PASSWORD}
       Auth__OwnerEmail: ${OWNER_EMAIL:?Set OWNER_EMAIL in .env}
+      Auth__InviteEmails: ${INVITE_EMAILS:-}
       Claude__ApiKey: ${CLAUDE_API_KEY:-}
       Claude__DailyLimitPerPerson: ${CLAUDE_DAILY_LIMIT:-20}
       Usda__ApiKey: ${USDA_API_KEY:-}

@@ -3,6 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/cupetre/CountIt/main/deploy/setup-server.sh -o setup.sh
 #   sh setup.sh you@example.com [your.domain]
 # Without a domain, the app gets the free address <server-ip>.sslip.io.
+# To let people sign up right away:  INVITE_EMAILS="ana@example.com,bo@example.com" sh setup.sh you@example.com
 set -eu
 
 OWNER_EMAIL="${1:?Give your email: sh setup.sh you@example.com [your.domain]}"
@@ -33,6 +34,7 @@ if [ ! -f .env ]; then
   cat > .env <<EOF
 DOMAIN=$DOMAIN
 OWNER_EMAIL=$OWNER_EMAIL
+INVITE_EMAILS=${INVITE_EMAILS:-}
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 CLAUDE_API_KEY=
 CLAUDE_DAILY_LIMIT=20
