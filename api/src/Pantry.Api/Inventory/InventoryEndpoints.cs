@@ -83,7 +83,7 @@ public static class InventoryEndpoints
             Guid id, ConsumeRequest request, CurrentUser user, InventoryService inventory, CancellationToken ct) =>
             request.Quantity <= 0
                 ? Invalid("quantity", "Must be more than zero.")
-                : TypedResults.Ok(await inventory.ConsumeAsync(user.Id, id, request.Quantity, request.Kind, null, ct)));
+                : TypedResults.Ok(await inventory.ConsumeAsync(user.Id, id, request.Quantity, request.Kind, null, null, ct)));
     }
 
     private static ValidationProblem Invalid(string field, string message) =>

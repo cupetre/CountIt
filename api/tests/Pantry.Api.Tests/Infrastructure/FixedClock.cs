@@ -10,4 +10,5 @@ public class FixedClock(DateTimeOffset now) : IClock
     public DateTimeOffset UtcNow { get; set; } = now;
     public DateOnly Today => ToLocalDate(UtcNow);
     public DateOnly ToLocalDate(DateTimeOffset utc) => Zone.ToLocalDate(utc);
+    public DateTime ToLocalTime(DateTimeOffset utc) => Zone.ToLocalTime(utc);
 }

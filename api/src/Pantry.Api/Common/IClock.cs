@@ -8,4 +8,6 @@ public interface IClock
     DateOnly Today { get; }
 
     DateOnly ToLocalDate(DateTimeOffset utc);
+
+    DateTime ToLocalTime(DateTimeOffset utc);
 }

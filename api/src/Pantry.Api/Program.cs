@@ -24,6 +24,7 @@ builder.AddRecipes();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<FoodAdder>();
 builder.Services.AddScoped<FoodEditor>();
+builder.Services.AddScoped<FoodLog>();
 builder.Services.AddOpenApi(o => o.AddSchemaTransformer((schema, _, _) =>
 {
     // An enum that is optional somewhere would otherwise list "null" as one of its values everywhere.
@@ -85,6 +86,7 @@ app.MapReceipts();
 app.MapInventory();
 app.MapRecipes();
 app.MapNutrition();
+app.MapFoodLog();
 
 app.Run();
 

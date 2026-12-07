@@ -21,5 +21,4 @@ public class ConsumptionEvent
     public ConsumptionKind Kind { get; init; }
     public DateTimeOffset At { get; init; }
     public DateOnly LocalDate { get; init; }
-    public Guid? MealId { get; init; }
 }

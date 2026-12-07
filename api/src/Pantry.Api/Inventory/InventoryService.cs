@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
+using Pantry.Api.Tracking;
 
 namespace Pantry.Api.Inventory;
 
@@ -13,8 +14,9 @@ public class ItemNotActiveException : Exception;
 
 public class InventoryService(PantryDbContext db, IClock clock)
 {
+    /// <summary>Eating also lands in the food log, for the meal given or the one of this hour.</summary>
     public async Task<ConsumeResult> ConsumeAsync(
-        Guid userId, Guid itemId, decimal quantity, ConsumptionKind kind, Guid? mealId, CancellationToken ct)
+        Guid userId, Guid itemId, decimal quantity, ConsumptionKind kind, MealType? meal, DateOnly? date, CancellationToken ct)
     {
         var item = await FindActiveAsync(userId, itemId, ct);
 
@@ -26,9 +28,17 @@ public class InventoryService(PantryDbContext db, IClock clock)
         var used = new ConsumptionEvent
         {
             UserId = userId, InventoryItemId = item.Id, ProductId = item.ProductId, Quantity = quantity, QuantityTaken = before - item.QuantityLeft, Unit = item.Unit,
-            Kind = kind, At = clock.UtcNow, LocalDate = clock.Today, MealId = mealId,
+            Kind = kind, At = clock.UtcNow, LocalDate = clock.Today,
         };
         db.ConsumptionEvents.Add(used);
+        if (kind == ConsumptionKind.Eaten)
+            db.FoodEntries.Add(new FoodEntry
+            {
+                UserId = userId, LocalDate = date ?? clock.Today, LoggedAt = clock.UtcNow, ConsumptionEventId = used.Id,
+                MealType = meal ?? FoodEntry.MealAt(TimeOnly.FromDateTime(clock.ToLocalTime(clock.UtcNow))),
+                Name = item.Product.Name, ProductId = item.ProductId, Quantity = quantity, Unit = item.Unit,
+                Macros = MacroMath.For(item.Product.Per100, quantity, item.Unit, item.Product.GramsPerPiece),
+            });
         await SaveAsync(ct);
         return new(item.QuantityLeft, item.Status, used.Id);
     }

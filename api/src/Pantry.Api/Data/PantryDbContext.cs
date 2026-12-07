@@ -25,6 +25,8 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<TargetsSet> TargetsSets => Set<TargetsSet>();
     public DbSet<BodyMetric> BodyMetrics => Set<BodyMetric>();
+    public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
+    public DbSet<MealTemplate> MealTemplates => Set<MealTemplate>();
 
     // The database folds accents the way TextNormalizer does, because TextNormalizer makes the list.
     private const string Accents = "čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ";
@@ -115,6 +117,29 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
         {
             e.HasIndex(b => new { b.UserId, b.LocalDate }).IsUnique();
             e.HasOne<AppUser>().WithMany().HasForeignKey(b => b.UserId);
+        });
+        builder.Entity<FoodEntry>(e =>
+        {
+            e.ComplexProperty(f => f.Macros, m =>
+            {
+                m.Property(x => x.Kcal).HasPrecision(8, 1);
+                m.Property(x => x.ProteinG).HasPrecision(8, 1);
+                m.Property(x => x.CarbsG).HasPrecision(8, 1);
+                m.Property(x => x.FatG).HasPrecision(8, 1);
+            });
+            e.HasIndex(f => new { f.UserId, f.LocalDate });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(f => f.UserId);
+            // Undoing "Ate it" removes the event, and the entry goes with it.
+            e.HasOne<ConsumptionEvent>().WithMany().HasForeignKey(f => f.ConsumptionEventId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<MealTemplate>(e =>
+        {
+            e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId);
+            e.Property(t => t.Items).HasColumnType("jsonb").HasConversion(
+                items => System.Text.Json.JsonSerializer.Serialize(items, System.Text.Json.JsonSerializerOptions.Web),
+                json => System.Text.Json.JsonSerializer.Deserialize<List<TemplateItem>>(json, System.Text.Json.JsonSerializerOptions.Web)!,
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<TemplateItem>>(
+                    (a, b) => a!.SequenceEqual(b!), l => l.Count, l => l.ToList()));
         });
         builder.Entity<Recipe>().HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
         builder.Entity<ReceiptLine>().Property(l => l.LineTotal).HasPrecision(10, 2);

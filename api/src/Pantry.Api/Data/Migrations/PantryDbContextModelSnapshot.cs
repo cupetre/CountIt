@@ -237,9 +237,6 @@ namespace Pantry.Api.Data.Migrations
                     b.Property<DateOnly>("LocalDate")
                         .HasColumnType("date");
 
-                    b.Property<Guid?>("MealId")
-                        .HasColumnType("uuid");
-
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
@@ -661,6 +658,100 @@ namespace Pantry.Api.Data.Migrations
                     b.ToTable("BodyMetrics");
                 });
 
+            modelBuilder.Entity("Pantry.Api.Tracking.FoodEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ConsumptionEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("LoggedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MealType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(10, 1)
+                        .HasColumnType("numeric(10,1)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Macros", "Pantry.Api.Tracking.FoodEntry.Macros#MacroTotals", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("CarbsG")
+                                .HasPrecision(8, 1)
+                                .HasColumnType("numeric(8,1)");
+
+                            b1.Property<decimal>("FatG")
+                                .HasPrecision(8, 1)
+                                .HasColumnType("numeric(8,1)");
+
+                            b1.Property<bool>("Incomplete")
+                                .HasColumnType("boolean");
+
+                            b1.Property<decimal>("Kcal")
+                                .HasPrecision(8, 1)
+                                .HasColumnType("numeric(8,1)");
+
+                            b1.Property<decimal>("ProteinG")
+                                .HasPrecision(8, 1)
+                                .HasColumnType("numeric(8,1)");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsumptionEventId");
+
+                    b.HasIndex("UserId", "LocalDate");
+
+                    b.ToTable("FoodEntries");
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.MealTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Items")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MealTemplates");
+                });
+
             modelBuilder.Entity("Pantry.Api.Tracking.Profile", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -914,6 +1005,29 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Pantry.Api.Tracking.BodyMetric", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.FoodEntry", b =>
+                {
+                    b.HasOne("Pantry.Api.Inventory.ConsumptionEvent", null)
+                        .WithMany()
+                        .HasForeignKey("ConsumptionEventId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.MealTemplate", b =>
                 {
                     b.HasOne("Pantry.Api.Auth.AppUser", null)
                         .WithMany()
