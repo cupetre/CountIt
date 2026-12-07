@@ -10,6 +10,8 @@ import { AuthService } from '../../core/auth/auth.service';
     <h1>More</h1>
     <p class="muted">Signed in as {{ auth.user()?.email }}</p>
     <div class="actions">
+      <a mat-stroked-button routerLink="/more/settings">Your profile and targets</a>
+      <a mat-stroked-button routerLink="/progress">Progress: weight and stats</a>
       <a mat-stroked-button routerLink="/inventory/check">Weekly fridge check</a>
       <button mat-stroked-button (click)="logout()">Sign out</button>
     </div>

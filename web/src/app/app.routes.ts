@@ -38,6 +38,8 @@ export const routes: Routes = [
       { path: 'recipes/:id', loadComponent: () => import('./features/recipes/recipe.page').then((m) => m.RecipePage) },
       { path: 'recipes/:id/edit', loadComponent: () => import('./features/recipes/recipe-form.page').then((m) => m.RecipeFormPage) },
       { path: 'log', loadComponent: () => import('./features/log/log.page').then((m) => m.LogPage) },
+      { path: 'progress', loadComponent: () => import('./features/progress/progress.page').then((m) => m.ProgressPage) },
+      { path: 'more/settings', loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage) },
       { path: 'more', loadComponent: () => import('./features/more/more.page').then((m) => m.MorePage) },
     ],
   },

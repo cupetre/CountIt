@@ -1589,6 +1589,641 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProfileResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/body-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BodyMetricResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BodyMetricRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DayTargetsResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TargetsRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuggestionResponse"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/suggestion/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/days/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DaySummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LogRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food-log/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PreviewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreviewItem"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food-log/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MealTemplateResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TemplateRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meal-templates/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    mealType?: components["schemas"]["MealType"];
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1600,6 +2235,8 @@ export interface components {
             expiresIn: number;
             refreshToken: string;
         };
+        /** @enum {unknown} */
+        ActivityLevel: "Sedentary" | "Light" | "Moderate" | "Very" | "Extra";
         AddFoodRequest: {
             name: null | string;
             /** Format: uuid */
@@ -1618,6 +2255,18 @@ export interface components {
             gramsPerPiece: null | number;
             per100: null | components["schemas"]["Nutrition"];
         };
+        BodyMetricRequest: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weightKg: number;
+        };
+        BodyMetricResponse: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weightKg: number;
+        };
         CommitResponse: {
             inventoryItemIds: string[];
         };
@@ -1635,6 +2284,24 @@ export interface components {
         };
         /** @enum {unknown} */
         ConsumptionKind: "Eaten" | "Cooked" | "Wasted";
+        /** @enum {unknown} */
+        DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
+        DaySummary: {
+            /** Format: date */
+            date: string;
+            isTrainingDay: boolean;
+            target: null | components["schemas"]["MacroTargets"];
+            eaten: components["schemas"]["MacroTotals"];
+            remaining: null | components["schemas"]["MacroTotals"];
+            entries: components["schemas"]["FoodEntryResponse"][];
+        };
+        DayTargetsResponse: {
+            /** Format: date */
+            date: string;
+            isTrainingDay: boolean;
+            target: null | components["schemas"]["MacroTargets"];
+            source: null | components["schemas"]["TargetsSource"];
+        };
         EditFoodRequest: {
             name: null | string;
             category: null | components["schemas"]["FoodCategory"];
@@ -1661,9 +2328,22 @@ export interface components {
         ExpirySource: "Estimate" | "Label";
         /** @enum {unknown} */
         FoodCategory: "Meat" | "Poultry" | "Fish" | "Dairy" | "Cheese" | "Eggs" | "Bread" | "Fruit" | "LeafyVeg" | "OtherVeg" | "DryGoods" | "Canned" | "FrozenFood" | "Snacks" | "Drinks" | "Condiments" | "Leftovers" | "Other";
+        FoodEntryResponse: {
+            /** Format: uuid */
+            id: string;
+            mealType: components["schemas"]["MealType"];
+            name: string;
+            /** Format: double */
+            quantity: number;
+            unit: components["schemas"]["Unit"];
+            macros: components["schemas"]["MacroTotals"];
+            fromInventory: boolean;
+        };
         ForgotPasswordRequest: {
             email: string;
         };
+        /** @enum {unknown} */
+        Goal: "Cut" | "Maintain" | "LeanBulk";
         HealthResponse: {
             status: string;
         };
@@ -1741,6 +2421,32 @@ export interface components {
             twoFactorCode?: null | string;
             twoFactorRecoveryCode?: null | string;
         };
+        LogItem: {
+            /** Format: uuid */
+            inventoryItemId: null | string;
+            /** Format: uuid */
+            productId: null | string;
+            name: null | string;
+            /** Format: double */
+            quantity: number;
+            unit: null | components["schemas"]["Unit"];
+        };
+        LogRequest: {
+            /** Format: date */
+            date: null | string;
+            mealType: null | components["schemas"]["MealType"];
+            items: null | components["schemas"]["LogItem"][];
+        };
+        MacroTargets: {
+            /** Format: int32 */
+            kcal: number;
+            /** Format: int32 */
+            proteinG: number;
+            /** Format: int32 */
+            carbsG: number;
+            /** Format: int32 */
+            fatG: number;
+        };
         MacroTotals: {
             /** Format: double */
             kcal: number;
@@ -1755,6 +2461,14 @@ export interface components {
         };
         /** @enum {unknown} */
         MatchSource: "Alias" | "OpenFoodFacts" | "Usda" | "Estimate";
+        MealTemplateResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            items: components["schemas"]["TemplateItem"][];
+        };
+        /** @enum {unknown} */
+        MealType: "Breakfast" | "Lunch" | "Dinner" | "Snack";
         MeResponse: {
             /** Format: uuid */
             id: string;
@@ -1778,6 +2492,21 @@ export interface components {
         };
         /** @enum {unknown} */
         NutritionSource: "OpenFoodFacts" | "Usda" | "Estimate" | "Manual";
+        PreviewItem: {
+            text: string;
+            foodName: null | string;
+            /** Format: uuid */
+            productId: null | string;
+            /** Format: uuid */
+            inventoryItemId: null | string;
+            /** Format: double */
+            quantity: number;
+            unit: components["schemas"]["Unit"];
+            macros: components["schemas"]["MacroTotals"];
+        };
+        PreviewRequest: {
+            text: null | string;
+        };
         ProductResponse: {
             /** Format: uuid */
             id: string;
@@ -1798,6 +2527,28 @@ export interface components {
             /** Format: double */
             packAmount: null | number;
             packUnit: null | components["schemas"]["Unit"];
+        };
+        ProfileRequest: {
+            sex: components["schemas"]["Sex"];
+            /** Format: date */
+            birthDate: string;
+            /** Format: double */
+            heightCm: number;
+            activity: components["schemas"]["ActivityLevel"];
+            goal: components["schemas"]["Goal"];
+            trainingDays: components["schemas"]["DayOfWeek"][];
+        };
+        ProfileResponse: {
+            sex: components["schemas"]["Sex"];
+            /** Format: date */
+            birthDate: string;
+            /** Format: double */
+            heightCm: number;
+            activity: components["schemas"]["ActivityLevel"];
+            goal: components["schemas"]["Goal"];
+            trainingDays: components["schemas"]["DayOfWeek"][];
+            /** Format: double */
+            latestWeightKg: null | number;
         };
         PurchaseResponse: {
             /** Format: date */
@@ -1925,7 +2676,58 @@ export interface components {
             newPassword: string;
         };
         /** @enum {unknown} */
+        Sex: "Male" | "Female";
+        StatsResponse: {
+            /** Format: double */
+            spentEur: number;
+            byStore: components["schemas"]["StoreSpend"][];
+            /** Format: double */
+            wastedEur: number;
+            /** Format: int32 */
+            wastedItems: number;
+            /** Format: int32 */
+            loggedDays: number;
+            /** Format: int32 */
+            proteinHitDays: number;
+            /** Format: double */
+            avgKcal: number;
+            /** Format: double */
+            avgProteinG: number;
+        };
+        /** @enum {unknown} */
         StorageLocation: "Fridge" | "Freezer" | "Pantry";
+        StoreSpend: {
+            store: string;
+            /** Format: double */
+            eur: number;
+        };
+        SuggestionResponse: {
+            /** Format: int32 */
+            kcalDelta: number;
+            reason: string;
+            /** Format: double */
+            weeklyChangeKg: number;
+        };
+        TargetsRequest: {
+            trainingDay: components["schemas"]["MacroTargets"];
+            restDay: components["schemas"]["MacroTargets"];
+        };
+        /** @enum {unknown} */
+        TargetsSource: "Calculated" | "AutoAdjusted" | "Manual";
+        TemplateItem: {
+            /** Format: uuid */
+            productId: null | string;
+            name: string;
+            /** Format: double */
+            quantity: number;
+            unit: components["schemas"]["Unit"];
+        };
+        TemplateRequest: {
+            name: null | string;
+            /** Format: date */
+            date: string;
+            mealType: components["schemas"]["MealType"];
+        };
         TwoFactorRequest: {
             enable?: null | boolean;
             twoFactorCode?: null | string;
