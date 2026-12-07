@@ -41,6 +41,15 @@ describe('ReceiptReviewPage', () => {
     http.expectOne('/api/receipts/r1');
   });
 
+  it('a receipt can be deleted after asking again', async () => {
+    const { find, http, settle } = await open();
+    find('button', 'Delete receipt').click();
+    await settle();
+    http.expectNone({ method: 'DELETE', url: '/api/receipts/r1' });
+    find('button', 'Yes, delete it').click();
+    http.expectOne({ method: 'DELETE', url: '/api/receipts/r1' });
+  });
+
   it('a failed receipt can be tried again', async () => {
     const { find, http } = await open(receipt([], { status: 'ParseFailed', error: 'Busy.' }));
     find('button', 'Try again').click();

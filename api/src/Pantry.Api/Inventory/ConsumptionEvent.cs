@@ -14,6 +14,9 @@ public class ConsumptionEvent
     /// <summary>What was really used, even if the inventory thought there was less.</summary>
     public decimal Quantity { get; init; }
 
+    /// <summary>How much really came out of the inventory, which is less when you ate more than was left. Undo gives this back.</summary>
+    public decimal QuantityTaken { get; init; }
+
     public Unit Unit { get; init; }
     public ConsumptionKind Kind { get; init; }
     public DateTimeOffset At { get; init; }

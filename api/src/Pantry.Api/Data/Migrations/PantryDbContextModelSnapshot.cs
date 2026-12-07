@@ -247,6 +247,10 @@ namespace Pantry.Api.Data.Migrations
                         .HasPrecision(10, 1)
                         .HasColumnType("numeric(10,1)");
 
+                    b.Property<decimal>("QuantityTaken")
+                        .HasPrecision(10, 1)
+                        .HasColumnType("numeric(10,1)");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasColumnType("text");

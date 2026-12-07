@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { Undo } from '../../core/undo';
 import { Api, errorText, InventoryItem } from '../../core/api/api';
 import { IconComponent } from '../../shell/icon.component';
-import { ItemListComponent } from '../inventory/item-list.component';
+import { Eaten, ItemListComponent } from '../inventory/item-list.component';
 
 @Component({
   selector: 'app-today-page',
@@ -15,7 +16,7 @@ import { ItemListComponent } from '../inventory/item-list.component';
     </header>
     @if (items(); as soon) {
       @if (soon.length) {
-        <app-item-list [items]="soon" (changed)="load()" />
+        <app-item-list [items]="soon" (eaten)="eaten($event)" />
       } @else {
         <p>Nothing goes off in the next 3 days.</p>
       }
@@ -35,11 +36,17 @@ import { ItemListComponent } from '../inventory/item-list.component';
 })
 export class TodayPage {
   private readonly api = inject(Api);
+  private readonly undo = inject(Undo);
   protected readonly items = signal<InventoryItem[] | null>(null);
   protected readonly error = signal('');
 
   constructor() {
     void this.load();
+  }
+
+  protected eaten({ item, result }: Eaten): void {
+    void this.load();
+    this.undo.offer(item.name, 'Eaten', result, () => void this.load());
   }
 
   protected async load(): Promise<void> {

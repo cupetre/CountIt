@@ -68,6 +68,17 @@ public static class InventoryEndpoints
             return TypedResults.NoContent();
         });
 
+        group.MapDelete("/eaten/{eventId:guid}", async Task<Results<NoContent, NotFound>> (
+            Guid eventId, CurrentUser user, InventoryService inventory, CancellationToken ct) =>
+            await inventory.UndoAsync(user.Id, eventId, ct) ? TypedResults.NoContent() : TypedResults.NotFound());
+
+        group.MapPatch("/{id:guid}/food", async Task<Results<NoContent, NotFound, ValidationProblem>> (
+            Guid id, EditFoodRequest change, CurrentUser user, FoodEditor editor, CancellationToken ct) =>
+        {
+            if (change.Errors() is { Count: > 0 } errors) return TypedResults.ValidationProblem(errors);
+            return await editor.EditAsync(user.Id, id, change, ct) ? TypedResults.NoContent() : TypedResults.NotFound();
+        });
+
         group.MapPost("/{id:guid}/consume", async Task<Results<Ok<ConsumeResult>, ValidationProblem>> (
             Guid id, ConsumeRequest request, CurrentUser user, InventoryService inventory, CancellationToken ct) =>
             request.Quantity <= 0

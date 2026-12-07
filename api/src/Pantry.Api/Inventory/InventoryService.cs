@@ -18,18 +18,34 @@ public class InventoryService(PantryDbContext db, IClock clock)
     {
         var item = await FindActiveAsync(userId, itemId, ct);
 
+        var before = item.QuantityLeft;
         item.QuantityLeft = kind == ConsumptionKind.Wasted ? 0 : Math.Max(0, item.QuantityLeft - quantity);
         if (kind == ConsumptionKind.Wasted) item.Status = InventoryStatus.Wasted;
         else if (item.QuantityLeft == 0) item.Status = InventoryStatus.Finished;
 
         var used = new ConsumptionEvent
         {
-            UserId = userId, InventoryItemId = item.Id, ProductId = item.ProductId, Quantity = quantity, Unit = item.Unit,
+            UserId = userId, InventoryItemId = item.Id, ProductId = item.ProductId, Quantity = quantity, QuantityTaken = before - item.QuantityLeft, Unit = item.Unit,
             Kind = kind, At = clock.UtcNow, LocalDate = clock.Today, MealId = mealId,
         };
         db.ConsumptionEvents.Add(used);
         await SaveAsync(ct);
         return new(item.QuantityLeft, item.Status, used.Id);
+    }
+
+    /// <summary>Puts back what was eaten or thrown out. False when there is nothing to undo.</summary>
+    public async Task<bool> UndoAsync(Guid userId, Guid eventId, CancellationToken ct)
+    {
+        var used = await db.ConsumptionEvents.SingleOrDefaultAsync(e => e.Id == eventId && e.UserId == userId, ct);
+        if (used is null) return false;
+        if (used.InventoryItemId is { } itemId && await db.InventoryItems.SingleOrDefaultAsync(i => i.Id == itemId, ct) is { } item)
+        {
+            item.QuantityLeft += used.QuantityTaken;
+            if (item.QuantityLeft > 0) item.Status = InventoryStatus.Active;
+        }
+        db.ConsumptionEvents.Remove(used);
+        await SaveAsync(ct);
+        return true;
     }
 
     public async Task UpdateAsync(Guid userId, Guid itemId, UpdateItemRequest change, CancellationToken ct)

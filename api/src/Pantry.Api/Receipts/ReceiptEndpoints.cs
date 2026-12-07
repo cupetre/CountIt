@@ -63,6 +63,7 @@ public static class ReceiptEndpoints
         group.MapGet("/{id:guid}", Get);
         group.MapPost("/{id:guid}/retry", Retry);
         group.MapPut("/{id:guid}/lines/{lineId:guid}", EditLine);
+        group.MapDelete("/{id:guid}", Delete);
         group.MapPost("/{id:guid}/commit", async Task<Results<Ok<CommitResponse>, ProblemHttpResult>>
             (Guid id, CurrentUser user, ReceiptCommitter committer, CancellationToken ct) =>
             await committer.CommitAsync(user.Id, id, ct) is { } items
@@ -116,6 +117,30 @@ public static class ReceiptEndpoints
         }
         queue.Enqueue(receipt.Id);
         return TypedResults.Accepted($"/api/receipts/{receipt.Id}", new UploadResponse(receipt.Id));
+    }
+
+    /// <summary>Removes a receipt and its picture. Food it already added stays in the inventory.</summary>
+    private static async Task<Results<NoContent, NotFound>> Delete(
+        Guid id, CurrentUser user, PantryDbContext db, IImageStore images, CancellationToken ct)
+    {
+        var receipt = await db.Receipts.SingleOrDefaultAsync(r => r.Id == id && r.UserId == user.Id, ct);
+        if (receipt is null) return TypedResults.NotFound();
+
+        var lines = db.ReceiptLines.Where(l => l.ReceiptId == id).Select(l => l.Id);
+        await db.InventoryItems.Where(i => i.ReceiptLineId != null && lines.Contains(i.ReceiptLineId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.ReceiptLineId, (Guid?)null), ct);
+        await db.ReceiptLines.Where(l => l.ReceiptId == id).ExecuteDeleteAsync(ct);
+        db.Receipts.Remove(receipt);
+        await db.SaveChangesAsync(ct);
+        try
+        {
+            await images.DeleteAsync(receipt.ImagePath, ct);
+        }
+        catch (IOException)
+        {
+            // Already gone, for example after it was added to the inventory.
+        }
+        return TypedResults.NoContent();
     }
 
     private static Task<Guid?> FindByHash(PantryDbContext db, Guid userId, string hash, CancellationToken ct) =>

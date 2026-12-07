@@ -12,7 +12,7 @@ public class InventoryItem
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public Guid UserId { get; init; }
-    public Guid ProductId { get; init; }
+    public Guid ProductId { get; set; }
     public Product Product { get; init; } = null!;
     public Guid? ReceiptLineId { get; init; }
     public decimal QuantityInitial { get; init; }

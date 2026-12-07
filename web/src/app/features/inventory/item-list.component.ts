@@ -1,7 +1,12 @@
 import { Component, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { InventoryItem } from '../../core/api/api';
+import { ConsumeResult, InventoryItem } from '../../core/api/api';
+
+export interface Eaten {
+  item: InventoryItem;
+  result: ConsumeResult;
+}
 import { formatDaysLeft, formatQuantity } from '../../core/format';
 import { ConsumeSheetComponent } from './consume-sheet.component';
 
@@ -24,7 +29,7 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
       }
     </ul>
     @if (eating(); as i) {
-      <app-consume-sheet [item]="i" (done)="eating.set(null); changed.emit()" (closed)="eating.set(null)" />
+      <app-consume-sheet [item]="i" (done)="done(i, $event)" (closed)="eating.set(null)" />
     }
   `,
   styles: `
@@ -43,9 +48,15 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
 })
 export class ItemListComponent {
   readonly items = input.required<InventoryItem[]>();
-  readonly changed = output<void>();
+  /** The page reloads and offers undo. The list can't: it may be gone once its last item is eaten. */
+  readonly eaten = output<Eaten>();
 
   protected readonly eating = signal<InventoryItem | null>(null);
+
+  protected done(item: InventoryItem, result: ConsumeResult): void {
+    this.eating.set(null);
+    this.eaten.emit({ item, result });
+  }
   protected readonly days = formatDaysLeft;
   protected readonly quantity = (i: InventoryItem) => formatQuantity(i.quantityLeft, i.unit);
   protected readonly level = (days: number) => (days <= 1 ? 'urgent' : days <= 3 ? 'soon' : 'fine');

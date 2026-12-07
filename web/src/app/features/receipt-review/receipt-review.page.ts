@@ -55,6 +55,16 @@ import { ReceiptLineComponent } from './receipt-line.component';
         </div>
       }
     }
+    @if (receipt()) {
+      <div class="remove">
+        @if (deleting()) {
+          <button mat-flat-button (click)="remove()">Yes, delete it</button>
+          <button mat-button (click)="deleting.set(false)">Keep it</button>
+        } @else {
+          <button mat-button (click)="deleting.set(true)">Delete receipt</button>
+        }
+      </div>
+    }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
@@ -64,6 +74,7 @@ import { ReceiptLineComponent } from './receipt-line.component';
     .add { position: sticky; z-index: 1; bottom: calc(4rem + env(safe-area-inset-bottom)); padding: 0.75rem 0;
            background: var(--mat-sys-surface); border-top: 1px solid var(--mat-sys-outline-variant); }
     .add button { width: 100%; }
+    .remove { display: flex; gap: 0.5rem; margin-top: 2rem; }
     app-receipt-line:first-of-type { margin-top: 1rem; }
   `,
 })
@@ -76,6 +87,7 @@ export class ReceiptReviewPage implements OnInit {
 
   protected readonly receipt = signal<Receipt | null>(null);
   protected readonly busy = signal(false);
+  protected readonly deleting = signal(false);
   protected readonly error = signal('');
   private readonly food = computed(() => this.receipt()?.lines.filter((l) => l.isFood) ?? []);
   protected readonly foodCount = computed(() => this.food().length);
@@ -119,6 +131,12 @@ export class ReceiptReviewPage implements OnInit {
     this.run(async () => {
       for (const line of this.unsure()) await this.api.editLine(this.id(), line.id, {});
       await this.load();
+    });
+
+  protected remove = () =>
+    this.run(async () => {
+      await this.api.deleteReceipt(this.id());
+      await this.router.navigateByUrl('/scan');
     });
 
   protected retry = () =>

@@ -22,6 +22,7 @@ builder.AddReceipts();
 builder.AddRecipes();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<FoodAdder>();
+builder.Services.AddScoped<FoodEditor>();
 builder.Services.AddOpenApi(o => o.AddSchemaTransformer((schema, _, _) =>
 {
     // An enum that is optional somewhere would otherwise list "null" as one of its values everywhere.

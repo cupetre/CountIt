@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { Undo } from '../../core/undo';
 import { Api, errorText, InventoryItem, LOCATIONS, StorageLocation } from '../../core/api/api';
-import { ItemListComponent } from './item-list.component';
+import { Eaten, ItemListComponent } from './item-list.component';
 
 @Component({
   selector: 'app-inventory-page',
@@ -21,7 +22,7 @@ import { ItemListComponent } from './item-list.component';
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (items(); as all) {
       @if (shown().length) {
-        <app-item-list [items]="shown()" (changed)="load()" />
+        <app-item-list [items]="shown()" (eaten)="eaten($event)" />
       } @else if (all.length) {
         <p>Nothing here.</p>
       } @else {
@@ -37,6 +38,7 @@ import { ItemListComponent } from './item-list.component';
 })
 export class InventoryPage {
   private readonly api = inject(Api);
+  private readonly undo = inject(Undo);
 
   protected readonly places: ('All' | StorageLocation)[] = ['All', ...LOCATIONS];
   protected readonly place = signal<'All' | StorageLocation>('All');
@@ -48,6 +50,11 @@ export class InventoryPage {
 
   constructor() {
     void this.load();
+  }
+
+  protected eaten({ item, result }: Eaten): void {
+    void this.load();
+    this.undo.offer(item.name, 'Eaten', result, () => void this.load());
   }
 
   protected async load(): Promise<void> {

@@ -2,14 +2,26 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
-import { Api, ConsumptionKind, errorText, InventoryDetail, ItemEdit, LOCATIONS } from '../../core/api/api';
+import { FormsModule } from '@angular/forms';
+import { Api, ConsumeResult, ConsumptionKind, errorText, FoodCategory, InventoryDetail, ItemEdit, LOCATIONS } from '../../core/api/api';
+import { KINDS } from '../../core/kinds';
+import { Undo } from '../../core/undo';
+
+interface FoodForm {
+  name: string;
+  category: FoodCategory;
+  kcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+}
 import { formatDaysLeft, formatQuantity } from '../../core/format';
 import { IconComponent } from '../../shell/icon.component';
 import { ConsumeSheetComponent } from './consume-sheet.component';
 
 @Component({
   selector: 'app-item-detail-page',
-  imports: [ConsumeSheetComponent, DatePipe, DecimalPipe, IconComponent, MatButtonModule, RouterLink],
+  imports: [ConsumeSheetComponent, DatePipe, DecimalPipe, FormsModule, IconComponent, MatButtonModule, RouterLink],
   template: `
     <a class="back" routerLink="/inventory"><app-icon name="back" /> Inventory</a>
     @if (detail(); as d) {
@@ -70,6 +82,32 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
         <p class="muted">Nutrition is an estimate. This product wasn't in the food databases.</p>
       }
 
+      @if (food(); as f) {
+        <form class="food" (ngSubmit)="saveFood(d)">
+          <label class="field">Name <input type="text" name="foodName" maxlength="200" required [(ngModel)]="f.name" /></label>
+          <label class="field">Kind of food
+            <select name="foodKind" [(ngModel)]="f.category">
+              @for (k of kinds; track k[0]) {
+                <option [value]="k[0]">{{ k[1] }}</option>
+              }
+            </select>
+          </label>
+          <div class="nutrition">
+            <label class="field">Calories (kcal) <input type="number" name="kcal" min="0" step="any" [(ngModel)]="f.kcal" /></label>
+            <label class="field">Protein (g) <input type="number" name="protein" min="0" step="any" [(ngModel)]="f.protein" /></label>
+            <label class="field">Carbs (g) <input type="number" name="carbs" min="0" step="any" [(ngModel)]="f.carbs" /></label>
+            <label class="field">Fat (g) <input type="number" name="fat" min="0" step="any" [(ngModel)]="f.fat" /></label>
+          </div>
+          <p class="muted">Per 100 g. Your changes are only for you.</p>
+          <div class="actions">
+            <button mat-flat-button [disabled]="!f.name.trim()">Save</button>
+            <button mat-button type="button" (click)="food.set(null)">Cancel</button>
+          </div>
+        </form>
+      } @else {
+        <button mat-button class="correct" (click)="startEditing(d)">Correct this food</button>
+      }
+
       <h2>Your rating</h2>
       <div class="stars">
         @for (n of [1, 2, 3, 4, 5]; track n) {
@@ -88,7 +126,7 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
         }
       </dl>
       @if (using(); as kind) {
-        <app-consume-sheet [item]="d.item" [kind]="kind" (done)="consumed($event.status)" (closed)="using.set(null)" />
+        <app-consume-sheet [item]="d.item" [kind]="kind" (done)="consumed(d.item.name, kind, $event)" (closed)="using.set(null)" />
       }
     }
     @if (error()) {
@@ -105,6 +143,11 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
     dl { margin: 0; }
     dl div { display: flex; justify-content: space-between; gap: 1rem; }
     dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    .food { display: grid; gap: 1rem; margin-top: 1rem; }
+    .food [name='foodName'] { width: 100%; }
+    .nutrition { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .nutrition input { width: 100%; }
+    .correct { margin-top: 0.5rem; }
     .stars button { padding: 0.5rem; border: 0; background: none; color: var(--mat-sys-outline); cursor: pointer; }
     .stars .on { color: var(--mat-sys-primary); --icon-fill: currentColor; }
   `,
@@ -117,6 +160,9 @@ export class ItemDetailPage implements OnInit {
   protected readonly locations = LOCATIONS;
   protected readonly detail = signal<InventoryDetail | null>(null);
   protected readonly using = signal<ConsumptionKind | null>(null);
+  protected readonly food = signal<FoodForm | null>(null);
+  protected readonly kinds = KINDS;
+  private readonly undo = inject(Undo);
   protected readonly error = signal('');
   protected readonly days = (n: number) => (n === 0 ? 'use today' : n < 0 ? formatDaysLeft(n) : `${formatDaysLeft(n)} left`);
   protected readonly quantity = formatQuantity;
@@ -130,10 +176,37 @@ export class ItemDetailPage implements OnInit {
   protected edit = (change: ItemEdit) => this.run(() => this.api.editItem(this.id(), change));
   protected rate = (d: InventoryDetail, rating: number) => this.run(() => this.api.rateProduct(d.product.id, rating));
 
-  protected async consumed(status: string): Promise<void> {
+  protected async consumed(name: string, kind: ConsumptionKind, result: ConsumeResult): Promise<void> {
     this.using.set(null);
-    if (status === 'Active') await this.run(async () => undefined);
+    const reload = () => this.run(async () => undefined);
+    this.undo.offer(name, kind, result, () => void reload());
+    if (result.status === 'Active') await reload();
     else await this.router.navigateByUrl('/inventory');
+  }
+
+  protected startEditing(d: InventoryDetail): void {
+    const n = d.product.per100;
+    this.food.set({ name: d.product.name, category: d.product.category, kcal: n?.kcal ?? null, protein: n?.proteinG ?? null,
+      carbs: n?.carbsG ?? null, fat: n?.fatG ?? null });
+  }
+
+  protected async saveFood(d: InventoryDetail): Promise<void> {
+    const f = this.food()!;
+    const numbers = [f.kcal, f.protein, f.carbs, f.fat];
+    if (numbers.some((v) => v === null) && numbers.some((v) => v !== null)) {
+      this.error.set('Fill in all four nutrition values, or leave them all empty.');
+      return;
+    }
+    const n = d.product.per100;
+    await this.run(async () => {
+      await this.api.editFood(this.id(), {
+        name: f.name.trim(),
+        category: f.category,
+        per100: f.kcal === null ? null
+          : { fiberG: null, sugarG: null, saltG: null, ...n, kcal: f.kcal, proteinG: f.protein!, carbsG: f.carbs!, fatG: f.fat! },
+      });
+      this.food.set(null);
+    });
   }
 
   /** Does something, then shows the item as it is now. */

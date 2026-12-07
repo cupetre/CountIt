@@ -17,6 +17,25 @@ describe('InventoryPage', () => {
     expect(req.request.body).toEqual({ quantity: 534, kind: 'Eaten' });
   });
 
+  it('eating can be undone from the message that follows', async () => {
+    const { find, http, settle } = render(InventoryPage);
+    http.expectOne('/api/inventory').flush([item()]);
+    await settle();
+    find('button', 'Ate it').click();
+    await settle();
+    find('button', 'Ate 534 g').click();
+    http.expectOne('/api/inventory/i1/consume').flush({ quantityLeft: 0, status: 'Finished', eventId: 'e1' });
+    await settle();
+    http.expectOne('/api/inventory').flush([]);
+    await settle();
+
+    const undo = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Undo'))!;
+    undo.click();
+    http.expectOne({ method: 'DELETE', url: '/api/inventory/eaten/e1' }).flush(null);
+    await settle();
+    http.expectOne('/api/inventory');
+  });
+
   it.each([
     [1, 'urgent'],
     [3, 'soon'],

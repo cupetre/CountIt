@@ -59,6 +59,10 @@ export class Api {
   inventory = () => this.send(this.http.get<InventoryItem[]>('/api/inventory'));
   useSoon = () => this.send(this.http.get<InventoryItem[]>('/api/inventory/use-soon'));
   addFood = (food: NewFood) => this.send(this.http.post('/api/inventory', food));
+  undoEaten = (eventId: string) => this.send(this.http.delete(`/api/inventory/eaten/${eventId}`));
+  editFood = (itemId: string, food: Partial<Schemas['EditFoodRequest']>) =>
+    this.send(this.http.patch(`/api/inventory/${itemId}/food`, food));
+  deleteReceipt = (id: string) => this.send(this.http.delete(`/api/receipts/${id}`));
   item = (id: string) => this.send(this.http.get<InventoryDetail>(`/api/inventory/${id}`));
   editItem = (id: string, edit: ItemEdit) => this.send(this.http.patch(`/api/inventory/${id}`, edit));
   consume = (id: string, quantity: number, kind: ConsumptionKind) =>

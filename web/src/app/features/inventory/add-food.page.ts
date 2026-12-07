@@ -5,15 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, FoodCategory, LOCATIONS, NewFood, Product, StorageLocation, Unit } from '../../core/api/api';
 import { formatQuantity } from '../../core/format';
+import { KINDS } from '../../core/kinds';
 import { IconComponent } from '../../shell/icon.component';
 import { BarcodeScannerComponent } from './barcode-scanner.component';
 
-const KINDS: [FoodCategory, string][] = [
-  ['Meat', 'Meat'], ['Poultry', 'Chicken and turkey'], ['Fish', 'Fish'], ['Dairy', 'Milk and yogurt'], ['Cheese', 'Cheese'],
-  ['Eggs', 'Eggs'], ['Bread', 'Bread'], ['Fruit', 'Fruit'], ['LeafyVeg', 'Leafy vegetables'], ['OtherVeg', 'Other vegetables'],
-  ['DryGoods', 'Rice, pasta and flour'], ['Canned', 'Canned food'], ['FrozenFood', 'Frozen food'], ['Snacks', 'Snacks'],
-  ['Drinks', 'Drinks'], ['Condiments', 'Sauces and spreads'], ['Leftovers', 'Leftovers'], ['Other', 'Something else'],
-];
 
 /** Only the name and amount are required. Stays open, so you can add one food after another. */
 @Component({
