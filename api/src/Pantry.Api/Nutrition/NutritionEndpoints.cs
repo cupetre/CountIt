@@ -15,6 +15,7 @@ public record BodyMetricRequest(DateOnly Date, decimal WeightKg);
 public record BodyMetricResponse(DateOnly Date, decimal WeightKg);
 public record DayTargetsResponse(DateOnly Date, bool IsTrainingDay, MacroTargets? Target, TargetsSource? Source);
 public record TargetsRequest(MacroTargets TrainingDay, MacroTargets RestDay);
+public record SuggestionResponse(int KcalDelta, string Reason, decimal WeeklyChangeKg);
 
 public static class NutritionEndpoints
 {
@@ -67,6 +68,23 @@ public static class NutritionEndpoints
         group.MapGet("/targets", async (DateOnly? date, CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
             TypedResults.Ok(await TargetsForAsync(db, user.Id, date ?? clock.Today, ct)));
 
+        group.MapGet("/targets/suggestion", async Task<Results<Ok<SuggestionResponse>, NoContent>> (
+            CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
+            await SuggestAsync(db, user.Id, clock.Today, ct) is { } s ? TypedResults.Ok(s) : TypedResults.NoContent());
+
+        group.MapPost("/targets/suggestion/accept", async Task<Results<NoContent, Conflict>> (
+            CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
+        {
+            if (await SuggestAsync(db, user.Id, clock.Today, ct) is not { } s) return TypedResults.Conflict();
+            var current = await db.TargetsSets.AsNoTracking().Where(t => t.UserId == user.Id && t.ValidFrom <= clock.Today)
+                .OrderByDescending(t => t.ValidFrom).FirstAsync(ct);
+            // The change goes into carbs. Protein and fat stay where the goal needs them.
+            MacroTargets Shift(MacroTargets t) =>
+                t with { Kcal = t.Kcal + s.KcalDelta, CarbsG = t.CarbsG + (int)Math.Round(s.KcalDelta / 4m, MidpointRounding.AwayFromZero) };
+            await SaveTargetsAsync(db, user.Id, clock.Today, new(Shift(current.TrainingDay), Shift(current.RestDay)), TargetsSource.AutoAdjusted, ct);
+            return TypedResults.NoContent();
+        });
+
         group.MapPut("/targets", async Task<Results<NoContent, ValidationProblem>> (
             TargetsRequest request, CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
         {
@@ -84,6 +102,19 @@ public static class NutritionEndpoints
             .OrderByDescending(t => t.ValidFrom).FirstOrDefaultAsync(ct);
         var training = days.Contains(date.DayOfWeek);
         return new(date, training, set is null ? null : training ? set.TrainingDay : set.RestDay, set?.Source);
+    }
+
+    private static async Task<SuggestionResponse?> SuggestAsync(PantryDbContext db, Guid userId, DateOnly today, CancellationToken ct)
+    {
+        var goal = await db.Profiles.Where(p => p.UserId == userId).Select(p => (Goal?)p.Goal).SingleOrDefaultAsync(ct);
+        var lastChange = await db.TargetsSets.Where(t => t.UserId == userId).MaxAsync(t => (DateOnly?)t.ValidFrom, ct);
+        var weight = await LatestWeightAsync(db, userId, ct);
+        if (goal is null || lastChange is null || weight is null) return null;
+        var metrics = await db.BodyMetrics.AsNoTracking().Where(b => b.UserId == userId && b.LocalDate >= today.AddDays(-13)).ToListAsync(ct);
+        var change = WeightTrend.WeeklyChangeKg(metrics, today);
+        return TargetsAdjuster.Suggest(goal.Value, weight.Value, change, lastChange.Value, today) is { } s
+            ? new(s.KcalDelta, s.Reason, change!.Value)
+            : null;
     }
 
     public static Task<decimal?> LatestWeightAsync(PantryDbContext db, Guid userId, CancellationToken ct) =>
