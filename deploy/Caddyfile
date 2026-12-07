@@ -1,0 +1,11 @@
+# With a real domain Caddy gets a free certificate from Let's Encrypt. With "localhost" it makes its own.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+}

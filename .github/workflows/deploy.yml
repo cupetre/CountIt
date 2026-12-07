@@ -1,0 +1,46 @@
+name: deploy
+# After the tests pass on main: build the image, put it on GitHub's registry, and update the server if one is set up.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha }}" }
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/pantry:latest
+            ghcr.io/${{ github.repository_owner }}/pantry:${{ github.event.workflow_run.head_sha }}
+
+  server:
+    needs: image
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+    steps:
+      - name: Skip until a server is set up
+        if: env.SSH_HOST == ''
+        run: echo "No SSH_HOST secret yet, so the server isn't updated."
+      - uses: appleboy/ssh-action@v1
+        if: env.SSH_HOST != ''
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: cd /opt/pantry && docker compose pull app && docker compose up -d && docker image prune -f

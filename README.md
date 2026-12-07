@@ -49,6 +49,25 @@ receipts and recipe screenshots need the key. Store it outside the repo and rest
 dotnet user-secrets set "Claude:ApiKey" "your-key" --project api/src/Pantry.Api
 ```
 
+## Going live
+
+Everything needed is in `deploy/`: one image with the app, PostgreSQL, and Caddy for HTTPS.
+
+**Try it on this laptop first:** double-click `deploy/try-local.cmd`. It runs the live version with its own empty
+database at https://localhost:8443.
+
+**On a server** (a small Hetzner Cloud server with Ubuntu is enough):
+
+1. Point a domain or subdomain at the server's IP address.
+2. On the server, install Docker, then copy `deploy/docker-compose.yml`, `deploy/Caddyfile` and `deploy/backup.sh` to
+   `/opt/pantry`. Copy `deploy/.env.example` to `/opt/pantry/.env` and fill it in, with your domain and email.
+3. Run `docker compose up -d` in `/opt/pantry`. Caddy gets the HTTPS certificate by itself.
+4. Fill the product catalogue once: `docker compose run --rm app import-catalogue`.
+5. Back up every night: `crontab -e`, then add `0 3 * * * /opt/pantry/backup.sh`.
+
+Every push to `main` that passes the tests builds a new image on GitHub. To update the server by itself too, add the
+repository secrets `SSH_HOST`, `SSH_USER` and `SSH_KEY`.
+
 ## Tests
 
 ```powershell

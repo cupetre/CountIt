@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
@@ -50,6 +51,12 @@ public static class AuthEndpoints
                 var db = ctx.HttpContext.RequestServices.GetRequiredService<PantryDbContext>();
                 if (await db.Users.AnyAsync())
                     return TypedResults.Problem("This app already has an owner.", statusCode: 403);
+
+                // On a server anyone can reach, only the owner named in its settings may create the account.
+                var owner = ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Auth:OwnerEmail"];
+                var request = ctx.Arguments.OfType<RegisterRequest>().FirstOrDefault();
+                if (owner is { Length: > 0 } && !string.Equals(request?.Email?.Trim(), owner.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return TypedResults.Problem("This app belongs to someone else.", statusCode: 403);
             }
             return await next(ctx);
         });

@@ -1,0 +1,47 @@
+# The live Pantry: database, app and Caddy, which gets HTTPS certificates by itself.
+# On the server: docker compose up -d   (settings come from .env next to this file)
+name: pantry
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pantry
+      POSTGRES_USER: pantry
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U pantry -d pantry -h 127.0.0.1
+      interval: 5s
+      retries: 20
+
+  app:
+    image: ${PANTRY_IMAGE:-ghcr.io/cupetre/pantry:latest}
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ConnectionStrings__Db: Host=db;Database=pantry;Username=pantry;Password=${POSTGRES_PASSWORD}
+      Auth__OwnerEmail: ${OWNER_EMAIL:?Set OWNER_EMAIL in .env}
+      Claude__ApiKey: ${CLAUDE_API_KEY:-}
+      Usda__ApiKey: ${USDA_API_KEY:-}
+      Off__ContactEmail: ${OWNER_EMAIL}
+    volumes: [appdata:/data]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  appdata:
+  caddy_data:
+  caddy_config:

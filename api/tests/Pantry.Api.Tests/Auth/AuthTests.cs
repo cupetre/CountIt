@@ -32,6 +32,26 @@ public class AuthTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Live_server_only_lets_the_owner_register()
+    {
+        var factory = new ApiFactory();
+        factory.Setting("Auth:OwnerEmail", "owner@example.com");
+        await factory.InitializeAsync();
+        try
+        {
+            var client = factory.CreateClient();
+            var stranger = await client.PostAsJsonAsync("/api/auth/register", new { email = "someone@example.com", password = ApiFactory.Password });
+            Assert.Equal(HttpStatusCode.Forbidden, stranger.StatusCode);
+            var owner = await client.PostAsJsonAsync("/api/auth/register", new { email = "Owner@Example.com", password = ApiFactory.Password });
+            Assert.Equal(HttpStatusCode.OK, owner.StatusCode);
+        }
+        finally
+        {
+            await ((IAsyncLifetime)factory).DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task Me_without_cookie_returns_401()
     {
         var res = await _factory.CreateClient().GetAsync("/api/auth/me");

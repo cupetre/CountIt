@@ -1,0 +1,9 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+.git
+.data
+.superpowers
+deploy/.env
