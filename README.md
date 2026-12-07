@@ -43,7 +43,8 @@ Plain foods such as bananas and rice come from USDA FoodData Central and are add
 
 Receipts are read by Claude when there is an Anthropic API key. It costs about a cent or two each. Without a key, your
 phone reads clear digital receipts by itself, and the prices must add up before they are trusted. Photos of paper
-receipts and recipe screenshots need the key. Store it outside the repo and restart the API:
+receipts and recipe screenshots need the key. With a key, Claude Haiku also sorts pasted captions and recipe pages that
+publish no recipe data, for a fraction of a cent each. Store it outside the repo and restart the API:
 
 ```powershell
 dotnet user-secrets set "Claude:ApiKey" "your-key" --project api/src/Pantry.Api

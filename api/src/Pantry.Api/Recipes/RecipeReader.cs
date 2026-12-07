@@ -53,6 +53,17 @@ public static partial class RecipeReader
         return new(title, 1, null, ingredients, steps);
     }
 
+    /// <summary>The readable text of a web page, without scripts, menus and footers. Shortened, to keep reading it cheap.</summary>
+    public static string PageText(string html)
+    {
+        var text = Hidden().Replace(html, " ");
+        text = LineEnds().Replace(BlockEnds().Replace(text, "\n"), "\n");
+        text = WebUtility.HtmlDecode(Tags().Replace(text, " "));
+        var lines = text.Split('\n').Select(l => Spaces().Replace(l, " ").Trim()).Where(l => l.Length > 0);
+        var joined = string.Join('\n', lines);
+        return joined.Length > 30_000 ? joined[..30_000] : joined;
+    }
+
     private static JsonElement? Find(JsonElement e)
     {
         if (e.ValueKind == JsonValueKind.Array)
@@ -105,6 +116,12 @@ public static partial class RecipeReader
 
     [GeneratedRegex(@"<br\s*/?>|</p>|</li>", RegexOptions.IgnoreCase)]
     private static partial Regex LineEnds();
+
+    [GeneratedRegex(@"<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)\b.*?</\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex Hidden();
+
+    [GeneratedRegex(@"</(h[1-6]|div|section|article|ul|ol|tr)>", RegexOptions.IgnoreCase)]
+    private static partial Regex BlockEnds();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

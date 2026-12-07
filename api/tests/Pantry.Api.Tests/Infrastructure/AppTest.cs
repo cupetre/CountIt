@@ -10,6 +10,7 @@ using Pantry.Api.Data;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
+using Pantry.Api.Recipes;
 
 namespace Pantry.Api.Tests.Infrastructure;
 
@@ -34,6 +35,9 @@ public abstract class AppTest : IAsyncLifetime
     protected FixedClock Clock { get; } = new(new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero));
     protected HttpClient Client { get; private set; } = null!;
 
+    /// <summary>Set before InitializeAsync to answer web pages from memory.</summary>
+    protected PageFetcher? Pages { get; set; }
+
     public virtual async Task InitializeAsync()
     {
         _factory.Replace<IClaudeClient>(Claude);
@@ -41,6 +45,7 @@ public abstract class AppTest : IAsyncLifetime
         _factory.Replace<IOpenFoodFactsClient>(Off);
         _factory.Replace<IUsdaClient>(Usda);
         _factory.Replace<IClock>(Clock);
+        if (Pages is not null) _factory.Replace(Pages);
         await _factory.InitializeAsync();
         Client = await _factory.CreateAuthedClientAsync();
     }
