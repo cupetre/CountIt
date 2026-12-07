@@ -46,7 +46,8 @@ public class ReceiptCommitter(
 
     private async Task RememberNamesAsync(Guid userId, string store, List<ReceiptLine> food, CancellationToken ct)
     {
-        var known = await db.ProductAliases.Where(a => a.UserId == userId && a.Store == store)
+        // Shared by everyone who shops there: one person teaches the app what "MLEKO 3.5%" is, and everyone gets it.
+        var known = await db.ProductAliases.Where(a => a.Store == store)
             .ToDictionaryAsync(a => a.RawFolded, ct);
         foreach (var line in food)
         {

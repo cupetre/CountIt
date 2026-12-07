@@ -38,7 +38,7 @@ import { AuthService } from './auth.service';
         }
         <button mat-flat-button [disabled]="busy()">{{ creating() ? 'Create account' : 'Sign in' }}</button>
         <button mat-button type="button" (click)="toggle()">
-          {{ creating() ? 'I already have an account' : 'First time here? Create your account' }}
+          {{ creating() ? 'I already have an account' : 'Invited? Create your account' }}
         </button>
       </form>
     </main>
@@ -81,7 +81,7 @@ export class LoginPage {
   private describe(e: unknown): string {
     const res = e as HttpErrorResponse;
     if (res.status === 401) return 'Wrong email or password.';
-    if (res.status === 403) return 'This app already has an owner. Sign in instead.';
+    if (res.status === 403) return res.error?.detail ?? 'Only invited people can make an account here.';
     const details = Object.values((res.error?.errors ?? {}) as Record<string, string[]>).flat();
     return details[0] ?? "Can't reach the server. Check your connection and try again.";
   }

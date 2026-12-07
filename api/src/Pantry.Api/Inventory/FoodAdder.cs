@@ -52,19 +52,21 @@ public class FoodAdder(PantryDbContext db, IClock clock)
         return item.Id;
     }
 
-    /// <summary>Uses the picked product, or one you already know by this name. Your own details go on your own copy.</summary>
+    /// <summary>
+    /// Uses the picked product, or one someone already added by this name. Details you give correct it for everyone,
+    /// because there is one shared food list.
+    /// </summary>
     private async Task<Product> ProductForAsync(Guid userId, AddFoodRequest food, CancellationToken ct)
     {
         var name = food.Name?.Trim() ?? "";
         var lower = name.ToLower();
-        var products = db.Products.VisibleTo(userId);
         // A typed name never picks a stranger from the catalogue: ten brands can sell the same "Ajvar".
-        // A plain food like "Banana" has no brand, so it is safe to use.
-        products = food.ProductId is { } picked
-            ? products.Where(p => p.Id == picked)
-            : products.Where(p => (p.Name.ToLower() == lower || p.LocalName!.ToLower() == lower)
-                                  && (p.UserId == userId || p.LocalName != null || db.InventoryItems.Any(i => i.UserId == userId && i.ProductId == p.Id)));
-        var known = await products.OrderBy(p => p.UserId == null).ThenBy(p => p.Id).FirstOrDefaultAsync(ct);
+        // A plain food like "Banana" has no brand, and a food someone typed in is what people here call it.
+        var products = food.ProductId is { } picked
+            ? db.Products.Where(p => p.Id == picked)
+            : db.Products.Where(p => (p.Name.ToLower() == lower || p.LocalName!.ToLower() == lower)
+                                     && (p.UserId != null || p.LocalName != null || db.InventoryItems.Any(i => i.UserId == userId && i.ProductId == p.Id)));
+        var known = await products.OrderBy(p => p.UserId != userId).ThenBy(p => p.UserId == null).ThenBy(p => p.Id).FirstOrDefaultAsync(ct);
         if (known is null && name.Length == 0) throw new ItemNotActiveException();
 
         var barcode = Barcodes.Normalize(food.Barcode);
@@ -72,19 +74,17 @@ public class FoodAdder(PantryDbContext db, IClock clock)
                          || (barcode is not null && barcode != known?.Barcode);
         if (known is not null && !hasDetails) return known;
 
-        var own = known?.UserId is not null
-            ? known
-            : db.Products.Add(new Product
-            {
-                UserId = userId, Name = known?.Name ?? name, LocalName = known?.LocalName, Brand = known?.Brand, Category = known?.Category ?? FoodCategory.Other,
-                Per100 = known?.Per100, NutriScore = known?.NutriScore, Nova = known?.Nova,
-                GramsPerPiece = known?.GramsPerPiece, Source = NutritionSource.Manual,
-                Barcode = known?.Barcode, PackAmount = known?.PackAmount, PackUnit = known?.PackUnit,
-            }).Entity;
-        own.Barcode = barcode ?? own.Barcode;
-        own.Category = food.Category ?? own.Category;
-        own.GramsPerPiece = food.GramsPerPiece ?? own.GramsPerPiece;
-        if (food.Per100 is not null) (own.Per100, own.Source) = (food.Per100, NutritionSource.Manual);
-        return own;
+        var product = known ?? db.Products.Add(new Product
+        {
+            UserId = userId, Name = name, Category = FoodCategory.Other, Source = NutritionSource.Manual,
+        }).Entity;
+        if (known is not null) product.MarkEdited(userId, clock.UtcNow);
+        product.Barcode = barcode ?? product.Barcode;
+        product.Category = food.Category ?? product.Category;
+        product.GramsPerPiece = food.GramsPerPiece ?? product.GramsPerPiece;
+        if (food.Per100 is not null) product.Per100 = food.Per100;
+        // An estimate someone filled in is now real. A catalogue product keeps its source, so updates still find it.
+        if (food.Per100 is not null && product.Source == NutritionSource.Estimate) product.Source = NutritionSource.Manual;
+        return product;
     }
 }

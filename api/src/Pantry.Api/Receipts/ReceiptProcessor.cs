@@ -11,7 +11,7 @@ namespace Pantry.Api.Receipts;
 
 public class ReceiptProcessor(
     PantryDbContext db, IImageStore images, IReceiptParser parser, IProductResolver products,
-    IOptions<ClaudeOptions> claude, ILogger<ReceiptProcessor> log)
+    IOptions<ClaudeOptions> claude, ClaudeAllowance allowance, ILogger<ReceiptProcessor> log)
 {
     public async Task ProcessAsync(Guid receiptId, CancellationToken ct)
     {
@@ -31,7 +31,7 @@ public class ReceiptProcessor(
             var message = e switch
             {
                 ClaudeUnavailableException => "The receipt reader is busy right now. Try again in a minute.",
-                ClaudeRequestException or UnreadableImageException => e.Message,
+                ClaudeRequestException or UnreadableImageException or AllowanceUsedUpException => e.Message,
                 JsonException => "This receipt couldn't be read. Try a sharper photo.",
                 _ => "Something went wrong while reading this receipt.",
             };
@@ -46,6 +46,8 @@ public class ReceiptProcessor(
     {
         var fromText = receipt.Text is { } text ? ReceiptTextReader.Read(text, receipt.UploadedAt) : null;
         if (fromText is not null && string.IsNullOrEmpty(claude.Value.ApiKey)) return fromText;
+        if (!string.IsNullOrEmpty(claude.Value.ApiKey) && !await allowance.TryUseAsync(receipt.UserId, ct))
+            return fromText ?? throw new AllowanceUsedUpException(ClaudeAllowance.UsedUp(allowance.DailyLimit));
         try
         {
             var file = await images.ReadAsync(receipt.ImagePath, ct);
@@ -95,3 +97,5 @@ public class ReceiptProcessor(
         await db.SaveChangesAsync(ct);
     }
 }
+
+public class AllowanceUsedUpException(string message) : Exception(message);

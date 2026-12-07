@@ -27,6 +27,8 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<BodyMetric> BodyMetrics => Set<BodyMetric>();
     public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
     public DbSet<MealTemplate> MealTemplates => Set<MealTemplate>();
+    public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<Claude.ClaudeUsage> ClaudeUsage => Set<Claude.ClaudeUsage>();
 
     // The database folds accents the way TextNormalizer does, because TextNormalizer makes the list.
     private const string Accents = "čćšžđáàâäãåéèêëíìîïóòôöõőúùûüűůñńňçýřťďěąęśźżѓќйѐѝ";
@@ -64,7 +66,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
         });
         builder.Entity<ProductAlias>(e =>
         {
-            e.HasIndex(a => new { a.UserId, a.Store, a.RawFolded }).IsUnique();
+            e.HasIndex(a => new { a.Store, a.RawFolded }).IsUnique();
             e.HasOne<AppUser>().WithMany().HasForeignKey(a => a.UserId);
             e.HasOne<Product>().WithMany().HasForeignKey(a => a.ProductId);
         });
@@ -140,6 +142,13 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
                 json => System.Text.Json.JsonSerializer.Deserialize<List<TemplateItem>>(json, System.Text.Json.JsonSerializerOptions.Web)!,
                 new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<TemplateItem>>(
                     (a, b) => a!.SequenceEqual(b!), l => l.Count, l => l.ToList()));
+        });
+        builder.Entity<Invite>().HasKey(i => i.Email);
+        builder.Entity<Claude.ClaudeUsage>(e =>
+        {
+            e.ToTable("ClaudeUsage");
+            e.HasKey(u => new { u.UserId, u.LocalDate });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(u => u.UserId);
         });
         builder.Entity<Recipe>().HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
         builder.Entity<ReceiptLine>().Property(l => l.LineTotal).HasPrecision(10, 2);

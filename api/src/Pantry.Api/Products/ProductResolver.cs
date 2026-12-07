@@ -23,7 +23,7 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
     {
         var folded = TextNormalizer.Fold(line.RawText);
         var alias = await db.ProductAliases
-            .SingleOrDefaultAsync(a => a.UserId == userId && a.Store == store && a.RawFolded == folded, ct);
+            .SingleOrDefaultAsync(a => a.Store == store && a.RawFolded == folded, ct);
         if (alias is not null) return new(alias.ProductId, MatchSource.Alias, true);
 
         // Read without AI: there's only the shop's own abbreviation to go by.
@@ -118,9 +118,9 @@ public class ProductResolver(PantryDbContext db, IOpenFoodFactsClient off, IUsda
 
     private async Task<Product> EstimateFor(Guid userId, ParsedLine line, CancellationToken ct)
     {
-        // Reading the same receipt again must not pile up copies.
-        var existing = await db.Products.FirstOrDefaultAsync(p =>
-            p.UserId == userId && p.Source == NutritionSource.Estimate && p.Name == line.GuessNameLocal, ct);
+        // Reading the same line again, by anyone, must not pile up copies.
+        var existing = await db.Products.OrderBy(p => p.Id).FirstOrDefaultAsync(p =>
+            p.Source == NutritionSource.Estimate && p.Name == line.GuessNameLocal, ct);
         if (existing is not null) return existing;
 
         var product = new Product

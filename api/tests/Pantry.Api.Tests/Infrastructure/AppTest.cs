@@ -52,6 +52,20 @@ public abstract class AppTest : IAsyncLifetime
 
     public Task DisposeAsync() => ((IAsyncLifetime)_factory).DisposeAsync();
 
+    /// <summary>The owner invites someone else, who signs up. Returns their signed-in client.</summary>
+    protected async Task<HttpClient> InviteAsync(string email)
+    {
+        (await Client.PostAsJsonAsync("/api/invites", new { email })).EnsureSuccessStatusCode();
+        var client = _factory.CreateClient();
+        var credentials = new { email, password = ApiFactory.Password };
+        (await client.PostAsJsonAsync("/api/auth/register", credentials)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/auth/login?useCookies=true", credentials)).EnsureSuccessStatusCode();
+        return client;
+    }
+
+    /// <summary>From here on, the helpers act as this person.</summary>
+    protected void ActAs(HttpClient client) => Client = client;
+
     protected IImageStore Images => _factory.Services.GetRequiredService<IImageStore>();
 
     protected async Task<T> InDb<T>(Func<PantryDbContext, Task<T>> query)

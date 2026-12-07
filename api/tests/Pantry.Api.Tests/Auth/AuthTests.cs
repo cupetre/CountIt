@@ -88,4 +88,67 @@ public class AuthTests : IAsyncLifetime
         (await client.PostAsync("/api/auth/logout", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
     }
+
+    [Fact]
+    public async Task First_account_is_the_owner()
+    {
+        var me = await (await _factory.CreateAuthedClientAsync()).GetFromJsonAsync<JsonElement>("/api/auth/me");
+        Assert.True(me.GetProperty("isOwner").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Invited_email_can_register_once_and_is_not_an_owner()
+    {
+        var owner = await _factory.CreateAuthedClientAsync();
+        (await owner.PostAsJsonAsync("/api/invites", new { email = " Ana@Example.com " })).EnsureSuccessStatusCode();
+
+        var ana = _factory.CreateClient();
+        var credentials = new { email = "ana@example.com", password = ApiFactory.Password };
+        Assert.Equal(HttpStatusCode.OK, (await ana.PostAsJsonAsync("/api/auth/register", credentials)).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await ana.PostAsJsonAsync("/api/auth/register", credentials)).StatusCode);
+        (await ana.PostAsJsonAsync("/api/auth/login?useCookies=true", credentials)).EnsureSuccessStatusCode();
+
+        var me = await ana.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        Assert.False(me.GetProperty("isOwner").GetBoolean());
+        Assert.Equal(HttpStatusCode.Forbidden, (await ana.GetAsync("/api/invites")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ana.PostAsJsonAsync("/api/invites", new { email = "friend@example.com" })).StatusCode);
+
+        var list = await owner.GetFromJsonAsync<JsonElement>("/api/invites");
+        var invite = Assert.Single(list.EnumerateArray());
+        Assert.Equal("ana@example.com", invite.GetProperty("email").GetString());
+        Assert.True(invite.GetProperty("joined").GetBoolean());
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.DeleteAsync("/api/invites/ana@example.com")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Invites_reject_bad_and_repeated_emails_and_can_be_taken_back()
+    {
+        var owner = await _factory.CreateAuthedClientAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync("/api/invites", new { email = "not an email" })).StatusCode);
+        (await owner.PostAsJsonAsync("/api/invites", new { email = "bo@example.com" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync("/api/invites", new { email = "BO@example.com" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync("/api/invites/bo@example.com")).StatusCode);
+        var bo = await _factory.CreateClient().PostAsJsonAsync("/api/auth/register", new { email = "bo@example.com", password = ApiFactory.Password });
+        Assert.Equal(HttpStatusCode.Forbidden, bo.StatusCode);
+    }
+
+    [Fact]
+    public async Task Live_server_owner_comes_from_settings_even_after_others_join()
+    {
+        var factory = new ApiFactory();
+        factory.Setting("Auth:OwnerEmail", "owner@example.com");
+        await factory.InitializeAsync();
+        try
+        {
+            var owner = await factory.CreateAuthedClientAsync();
+            var me = await owner.GetFromJsonAsync<JsonElement>("/api/auth/me");
+            Assert.True(me.GetProperty("isOwner").GetBoolean());
+            (await owner.PostAsJsonAsync("/api/invites", new { email = "ana@example.com" })).EnsureSuccessStatusCode();
+        }
+        finally
+        {
+            await ((IAsyncLifetime)factory).DisposeAsync();
+        }
+    }
 }

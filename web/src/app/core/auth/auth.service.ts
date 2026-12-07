@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 export interface User {
   id: string;
   email: string;
+  isOwner: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -18,7 +19,7 @@ export class AuthService {
     await this.loadMe();
   }
 
-  /** Works once: the API refuses a second account. */
+  /** Only for the owner and invited emails. */
   async register(email: string, password: string): Promise<void> {
     await firstValueFrom(this.http.post('/api/auth/register', { email, password }));
     await this.login(email, password);

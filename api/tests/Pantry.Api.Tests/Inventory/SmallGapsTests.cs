@@ -54,7 +54,7 @@ public class SmallGapsTests : AppTest
         Assert.Equal(HttpStatusCode.NotFound, (await Client.DeleteAsync($"/api/inventory/eaten/{Guid.NewGuid()}")).StatusCode);
 
     [Fact]
-    public async Task Editing_a_shared_food_makes_your_own_copy_and_moves_your_items_to_it()
+    public async Task Editing_a_shared_food_corrects_it_for_everyone_and_says_who()
     {
         var chicken = await Chicken();
         var res = await Client.PatchAsJsonAsync($"/api/inventory/{chicken.Id}/food", new
@@ -64,11 +64,12 @@ public class SmallGapsTests : AppTest
         res.EnsureSuccessStatusCode();
 
         var detail = await GetAsync<InventoryDetailResponse>($"/api/inventory/{chicken.Id}");
-        Assert.Equal(("Piščančji file", 110m), (detail.Product.Name, detail.Product.Per100!.Kcal));
-        Assert.NotEqual(chicken.ProductId, detail.Product.Id);
-        // The shared product others use is unchanged, and your next receipt uses your copy.
-        Assert.Equal("Chicken breast", await InDb(db => db.Products.Where(p => p.Id == chicken.ProductId).Select(p => p.Name).SingleAsync()));
-        Assert.Equal(detail.Product.Id, await InDb(db => db.ProductAliases.Where(a => a.RawFolded == "PISC.FILE").Select(a => a.ProductId).SingleAsync()));
+        Assert.Equal((chicken.ProductId, "Piščančji file", 110m), (detail.Product.Id, detail.Product.Name, detail.Product.Per100!.Kcal));
+        var product = await InDb(db => db.Products.SingleAsync(p => p.Id == chicken.ProductId));
+        Assert.NotNull(product.EditedBy);
+        Assert.Equal(Clock.UtcNow, product.EditedAt);
+        // It stays the USDA product, so a later import still recognises it and leaves it alone.
+        Assert.Equal(NutritionSource.Usda, product.Source);
     }
 
     [Fact]

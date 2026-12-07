@@ -69,10 +69,12 @@ public static class RecipeEndpoints
         });
         group.MapPost("/read-link", ReadLink);
         group.MapPost("/read-text", async Task<Results<Ok<RecipeDraft>, ProblemHttpResult>> (
-            ReadTextRequest request, RecipeAi ai, ILoggerFactory logs, CancellationToken ct) =>
+            ReadTextRequest request, RecipeAi ai, ClaudeAllowance allowance, CurrentUser user, ILoggerFactory logs, CancellationToken ct) =>
         {
             if (request.Text?.Length is not (> 0 and <= 20_000)) return Unreadable("Paste the recipe text first.");
-            return TypedResults.Ok(await WithAiAsync(ai, request.Text, logs, ct) ?? RecipeReader.FromText(request.Text));
+            // With today's AI readings used up, the free reader does what it can.
+            var draft = ai.Available && await allowance.TryUseAsync(user.Id, ct) ? await WithAiAsync(ai, request.Text, logs, ct) : null;
+            return TypedResults.Ok(draft ?? RecipeReader.FromText(request.Text));
         });
         group.MapPost("/read-photo", ReadPhoto).DisableAntiforgery();
     }
@@ -127,7 +129,8 @@ public static class RecipeEndpoints
     }
 
     private static async Task<Results<Ok<RecipeDraft>, ProblemHttpResult>> ReadLink(
-        ReadLinkRequest request, PageFetcher pages, RecipeAi ai, ILoggerFactory logs, CancellationToken ct)
+        ReadLinkRequest request, PageFetcher pages, RecipeAi ai, ClaudeAllowance allowance, CurrentUser user,
+        ILoggerFactory logs, CancellationToken ct)
     {
         if (WebAddress(request.Url) is not { } url) return Unreadable("That isn't a web link. It should start with https://.");
         if (VideoSites.Any(s => url.Host == s || url.Host.EndsWith("." + s)))
@@ -136,8 +139,11 @@ public static class RecipeEndpoints
         {
             // Recipe sites publish their recipes as data, which is free and exact. Other pages go to Claude as text.
             var html = await pages.GetAsync(url, ct);
-            var draft = RecipeReader.FromHtml(html) is { Ingredients.Count: > 0 } published ? published
-                : ai.Available ? await WithAiAsync(ai, RecipeReader.PageText(html), logs, ct) : null;
+            if (RecipeReader.FromHtml(html) is { Ingredients.Count: > 0 } published)
+                return TypedResults.Ok(published with { SourceUrl = url.ToString() });
+            if (ai.Available && !await allowance.TryUseAsync(user.Id, ct))
+                return Unreadable(ClaudeAllowance.UsedUp(allowance.DailyLimit) + " Copy the recipe's text and paste it instead.");
+            var draft = ai.Available ? await WithAiAsync(ai, RecipeReader.PageText(html), logs, ct) : null;
             return draft is not null
                 ? TypedResults.Ok(draft with { SourceUrl = url.ToString() })
                 : Unreadable(ai.Available
@@ -167,10 +173,12 @@ public static class RecipeEndpoints
     }
 
     private static async Task<Results<Ok<RecipeDraft>, ProblemHttpResult>> ReadPhoto(
-        IFormFile file, RecipeAi reader, CancellationToken ct)
+        IFormFile file, RecipeAi reader, ClaudeAllowance allowance, CurrentUser user, CancellationToken ct)
     {
         if (file.Length > 15 * 1024 * 1024) return Unreadable("The file is larger than 15 MB.");
         if (!file.ContentType.StartsWith("image/") && file.ContentType != "application/pdf") return Unreadable("Upload a picture or a PDF.");
+        if (reader.Available && !await allowance.TryUseAsync(user.Id, ct))
+            return Unreadable(ClaudeAllowance.UsedUp(allowance.DailyLimit) + " Paste the recipe's text instead.");
         using var buffer = new MemoryStream();
         await file.CopyToAsync(buffer, ct);
         try

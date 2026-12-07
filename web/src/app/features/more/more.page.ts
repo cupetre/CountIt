@@ -13,6 +13,9 @@ import { AuthService } from '../../core/auth/auth.service';
       <a mat-stroked-button routerLink="/more/settings">Your profile and targets</a>
       <a mat-stroked-button routerLink="/progress">Progress: weight and stats</a>
       <a mat-stroked-button routerLink="/inventory/check">Weekly fridge check</a>
+      @if (auth.user()?.isOwner) {
+        <a mat-stroked-button routerLink="/more/invites">Invite people</a>
+      }
       <button mat-stroked-button (click)="logout()">Sign out</button>
     </div>
     <p class="credit">

@@ -28,7 +28,7 @@ public class FoodLog(PantryDbContext db, InventoryService inventory, IClock cloc
                 continue;
             }
             var product = item.ProductId is { } id
-                ? await db.Products.VisibleTo(userId).SingleOrDefaultAsync(p => p.Id == id, ct)
+                ? await db.Products.SingleOrDefaultAsync(p => p.Id == id, ct)
                 : await PlainFoodNamedAsync(item.Name ?? "", ct);
             var unit = item.Unit ?? Unit.G;
             db.FoodEntries.Add(new FoodEntry
@@ -47,7 +47,9 @@ public class FoodLog(PantryDbContext db, InventoryService inventory, IClock cloc
         var atHome = await db.InventoryItems.AsNoTracking().Include(i => i.Product)
             .Where(i => i.UserId == userId && i.Status == InventoryStatus.Active).OrderBy(i => i.ExpiresOn).ToListAsync(ct);
         var plain = await db.Products.AsNoTracking().Where(p => p.UserId == null && p.LocalName != null).ToListAsync(ct);
-        var own = await db.Products.AsNoTracking().Where(p => p.UserId == userId).ToListAsync(ct);
+        // Foods people added themselves, yours first.
+        var own = await db.Products.AsNoTracking().Where(p => p.UserId != null)
+            .OrderBy(p => p.UserId != userId).ThenBy(p => p.Id).ToListAsync(ct);
 
         var parts = text.Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return parts.Where(p => p.Length > 0).Take(30).Select(part =>

@@ -50,6 +50,7 @@ public static class ReceiptEndpoints
         builder.Services.AddSingleton<ReceiptQueue>();
         builder.Services.AddScoped<IReceiptParser, ReceiptParser>();
         builder.Services.AddScoped<ReceiptProcessor>();
+        builder.Services.AddScoped<ClaudeAllowance>();
         builder.Services.AddScoped<ReceiptCommitter>();
         builder.Services.AddHostedService<ReceiptWorker>();
     }
@@ -187,7 +188,7 @@ public static class ReceiptEndpoints
             return TypedResults.Problem("This receipt can't be changed anymore.", statusCode: StatusCodes.Status409Conflict);
         if (change.Quantity <= 0)
             return TypedResults.Problem("The quantity must be more than zero.", statusCode: StatusCodes.Status400BadRequest);
-        if (change.ProductId is { } productId && !await db.Products.VisibleTo(user.Id).AnyAsync(p => p.Id == productId, ct))
+        if (change.ProductId is { } productId && !await db.Products.AnyAsync(p => p.Id == productId, ct))
             return TypedResults.NotFound();
 
         line.ProductId = change.ProductId ?? line.ProductId;

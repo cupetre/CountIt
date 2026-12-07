@@ -32,6 +32,7 @@ export type ProfileRequest = Schemas['ProfileRequest'];
 export type BodyMetric = Schemas['BodyMetricResponse'];
 export type Stats = Schemas['StatsResponse'];
 export type Suggestion = Schemas['SuggestionResponse'];
+export type Invite = Schemas['InviteResponse'];
 export const MEALS: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 
 /** A day as the API writes it, in this device's time zone. */
@@ -87,6 +88,9 @@ export class Api {
   editFood = (itemId: string, food: Partial<Schemas['EditFoodRequest']>) =>
     this.send(this.http.patch(`/api/inventory/${itemId}/food`, food));
   deleteReceipt = (id: string) => this.send(this.http.delete(`/api/receipts/${id}`));
+  invites = () => this.send(this.http.get<Invite[]>('/api/invites'));
+  invite = (email: string) => this.send(this.http.post<Invite>('/api/invites', { email }));
+  uninvite = (email: string) => this.send(this.http.delete(`/api/invites/${encodeURIComponent(email)}`));
   item = (id: string) => this.send(this.http.get<InventoryDetail>(`/api/inventory/${id}`));
   editItem = (id: string, edit: ItemEdit) => this.send(this.http.patch(`/api/inventory/${id}`, edit));
   consume = (id: string, quantity: number, kind: ConsumptionKind) =>

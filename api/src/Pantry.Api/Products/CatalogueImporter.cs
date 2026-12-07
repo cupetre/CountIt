@@ -73,7 +73,11 @@ public partial class CatalogueImporter(PantryDbContext db)
             .ToDictionaryAsync(p => p.ExternalId!, ct);
         foreach (var hit in products)
         {
-            if (known.TryGetValue(hit.Code, out var product)) product.UpdateFrom(hit);
+            if (known.TryGetValue(hit.Code, out var product))
+            {
+                // Someone fixed it in the app. Their numbers win.
+                if (product.EditedAt is null) product.UpdateFrom(hit);
+            }
             else db.Products.Add(SharedProducts.Create(hit, FoodCategory.Other));
         }
         await db.SaveChangesAsync(ct);

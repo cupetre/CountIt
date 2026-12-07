@@ -20,7 +20,9 @@ public static class PlainFoods
 
         foreach (var row in rows)
         {
-            if (!known.TryGetValue(row[0], out var food))
+            // Someone fixed it in the app. Their numbers win.
+            if (known.TryGetValue(row[0], out var food) && food.EditedAt is not null) continue;
+            if (food is null)
                 db.Products.Add(food = new Product { Name = row[1], Source = NutritionSource.Usda, ExternalId = row[0] });
             food.Name = row[1];
             food.LocalName = row[2];

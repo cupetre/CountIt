@@ -74,13 +74,13 @@ public class AddFoodTests : AppTest
     }
 
     [Fact]
-    public async Task Own_details_never_change_a_shared_product()
+    public async Task Details_given_correct_the_shared_product_for_everyone()
     {
         await StockUpAsync();
-        var food = await Add(new { name = "Chicken breast", quantity = 300, per100 = new { kcal = 1, proteinG = 1, carbsG = 1, fatG = 1 } });
-        Assert.Equal(1m, food.Product.Per100!.Kcal);
-        Assert.Equal(2, (await GetAsync<List<InventoryItemResponse>>("/api/inventory"))
-            .Where(i => i.Name == "Chicken breast").Select(i => i.ProductId).Distinct().Count());
+        var food = await Add(new { name = "Chicken breast", quantity = 300, per100 = new { kcal = 105, proteinG = 23, carbsG = 0, fatG = 1 } });
+        Assert.Equal(105m, food.Product.Per100!.Kcal);
+        Assert.Single((await GetAsync<List<InventoryItemResponse>>("/api/inventory"))
+            .Where(i => i.Name == "Chicken breast").Select(i => i.ProductId).Distinct());
     }
 
     [Theory]

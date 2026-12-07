@@ -84,6 +84,7 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
 
       @if (food(); as f) {
         <form class="food" (ngSubmit)="saveFood(d)">
+          <p class="muted">Everyone using this app shares the food list, so your correction helps them too.</p>
           <label class="field">Name <input type="text" name="foodName" maxlength="200" required [(ngModel)]="f.name" /></label>
           <label class="field">Kind of food
             <select name="foodKind" [(ngModel)]="f.category">

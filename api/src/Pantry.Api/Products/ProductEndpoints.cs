@@ -41,8 +41,7 @@ public static class ProductEndpoints
     }
 
     /// <summary>Products this user may see: the shared ones and their own.</summary>
-    public static IQueryable<Product> VisibleTo(this IQueryable<Product> products, Guid userId) =>
-        products.Where(p => p.UserId == null || p.UserId == userId);
+
 
     public static void MapProducts(this IEndpointRouteBuilder app)
     {
@@ -50,7 +49,7 @@ public static class ProductEndpoints
 
         group.MapGet("/{id:guid}", async Task<Results<Ok<ProductResponse>, NotFound>>
             (Guid id, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
-            await db.Products.VisibleTo(user.Id).SingleOrDefaultAsync(p => p.Id == id, ct) is { } product
+            await db.Products.SingleOrDefaultAsync(p => p.Id == id, ct) is { } product
                 ? TypedResults.Ok(ProductResponse.From(product))
                 : TypedResults.NotFound());
 
@@ -62,7 +61,7 @@ public static class ProductEndpoints
         {
             if (request.Rating is < 1 or > 5)
                 return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["rating"] = ["Must be 1 to 5."] });
-            if (!await db.Products.VisibleTo(user.Id).AnyAsync(p => p.Id == id, ct)) return TypedResults.NotFound();
+            if (!await db.Products.AnyAsync(p => p.Id == id, ct)) return TypedResults.NotFound();
 
             var rating = await db.ProductRatings.FindAsync([user.Id, id], ct)
                          ?? db.ProductRatings.Add(new ProductRating { UserId = user.Id, ProductId = id }).Entity;
@@ -79,7 +78,7 @@ public static class ProductEndpoints
     {
         if (q.Trim().Length < 2) return TypedResults.Ok(new List<ProductResponse>());
 
-        var found = await db.Products.VisibleTo(user.Id).Matching(q)
+        var found = await db.Products.Matching(q)
             .OrderBy(p => p.UserId == null)
             .ThenBy(p => !db.InventoryItems.Any(i => i.UserId == user.Id && i.ProductId == p.Id))
             .ThenBy(p => p.LocalName == null) // plain foods before the many brands
@@ -100,7 +99,7 @@ public static class ProductEndpoints
     {
         if (Barcodes.Normalize(barcode) is not { } code) return TypedResults.NotFound();
 
-        var product = await db.Products.VisibleTo(user.Id).Where(p => p.Barcode == code)
+        var product = await db.Products.Where(p => p.Barcode == code)
             .OrderBy(p => p.UserId == null).ThenByDescending(p => p.Id).FirstOrDefaultAsync(ct);
         if (product is null && await off.FindByBarcodeAsync(code, ct) is { } hit)
         {

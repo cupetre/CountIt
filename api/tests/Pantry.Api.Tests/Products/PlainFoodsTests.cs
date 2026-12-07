@@ -28,6 +28,19 @@ public class PlainFoodsTests : AppTest
         Assert.NotNull(found[0].Per100);
     }
 
+    [Fact]
+    public async Task A_correction_made_in_the_app_survives_the_next_seeding()
+    {
+        (await Client.PostAsJsonAsync("/api/inventory", new
+        {
+            name = "banana", quantity = 2, unit = "Pcs", per100 = new { kcal = 95, proteinG = 1, carbsG = 22, fatG = 0.3 },
+        })).EnsureSuccessStatusCode();
+        await InDb(async db => { await PlainFoods.SeedAsync(db, default); return 0; });
+
+        var banana = await InDb(db => db.Products.SingleAsync(p => p.Name == "Banana"));
+        Assert.Equal((95m, NutritionSource.Usda), (banana.Per100!.Kcal, banana.Source));
+    }
+
     [Theory]
     [InlineData("banana")]
     [InlineData("Jabolko")]

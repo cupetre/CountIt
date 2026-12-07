@@ -9,8 +9,18 @@ public class Product
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
-    /// <summary>Null for products shared by everyone, which come from Open Food Facts and USDA.</summary>
+    /// <summary>
+    /// Who added it. Null for products from Open Food Facts and USDA. Every product is shared:
+    /// everyone sees it, and anyone can correct it.
+    /// </summary>
     public Guid? UserId { get; init; }
+
+    /// <summary>Who corrected it last. A corrected product is never overwritten by a catalogue update.</summary>
+    public Guid? EditedBy { get; private set; }
+
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    public void MarkEdited(Guid userId, DateTimeOffset at) => (EditedBy, EditedAt) = (userId, at);
 
     public required string Name { get; set; }
     /// <summary>The Slovenian name of a plain food, so both languages find it.</summary>

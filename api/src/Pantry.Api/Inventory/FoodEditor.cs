@@ -1,3 +1,4 @@
+using Pantry.Api.Common;
 using Microsoft.EntityFrameworkCore;
 using Pantry.Api.Data;
 using Pantry.Api.Products;
@@ -18,8 +19,8 @@ public record EditFoodRequest(string? Name, FoodCategory? Category, Products.Nut
     }
 }
 
-/// <summary>Corrects what a food is called or contains. Shared products are never changed: you get your own copy.</summary>
-public class FoodEditor(PantryDbContext db)
+/// <summary>Corrects what a food is called or contains, for everyone: there is one shared food list.</summary>
+public class FoodEditor(PantryDbContext db, IClock clock)
 {
     public async Task<bool> EditAsync(Guid userId, Guid itemId, EditFoodRequest change, CancellationToken ct)
     {
@@ -27,28 +28,13 @@ public class FoodEditor(PantryDbContext db)
         if (item is null) return false;
 
         var food = item.Product;
-        if (food.UserId != userId)
-        {
-            var shared = food;
-            food = db.Products.Add(new Product
-            {
-                UserId = userId, Name = shared.Name, LocalName = shared.LocalName, Brand = shared.Brand, Barcode = shared.Barcode,
-                Category = shared.Category, Per100 = shared.Per100, NutriScore = shared.NutriScore, Nova = shared.Nova,
-                GramsPerPiece = shared.GramsPerPiece, PackAmount = shared.PackAmount, PackUnit = shared.PackUnit,
-                Source = NutritionSource.Manual,
-            }).Entity;
-            await db.SaveChangesAsync(ct);
-            // Everything of yours that pointed at the shared product now points at your copy, receipts included.
-            await db.InventoryItems.Where(i => i.UserId == userId && i.ProductId == shared.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(i => i.ProductId, food.Id), ct);
-            await db.ProductAliases.Where(a => a.UserId == userId && a.ProductId == shared.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(a => a.ProductId, food.Id), ct);
-        }
-
         food.Name = change.Name?.Trim() ?? food.Name;
         food.Category = change.Category ?? food.Category;
         food.GramsPerPiece = change.GramsPerPiece ?? food.GramsPerPiece;
-        if (change.Per100 is not null) (food.Per100, food.Source) = (change.Per100, NutritionSource.Manual);
+        if (change.Per100 is not null) food.Per100 = change.Per100;
+        // An estimate someone filled in is now real. A catalogue product keeps its source, so updates still find it.
+        if (change.Per100 is not null && food.Source == NutritionSource.Estimate) food.Source = NutritionSource.Manual;
+        food.MarkEdited(userId, clock.UtcNow);
         await db.SaveChangesAsync(ct);
         return true;
     }

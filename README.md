@@ -57,17 +57,33 @@ Everything needed is in `deploy/`: one image with the app, PostgreSQL, and Caddy
 **Try it on this laptop first:** double-click `deploy/try-local.cmd`. It runs the live version with its own empty
 database at https://localhost:8443.
 
-**On a server** (a small Hetzner Cloud server with Ubuntu is enough):
+**On a Hetzner server:**
 
-1. Point a domain or subdomain at the server's IP address.
-2. On the server, install Docker, then copy `deploy/docker-compose.yml`, `deploy/Caddyfile` and `deploy/backup.sh` to
-   `/opt/pantry`. Copy `deploy/.env.example` to `/opt/pantry/.env` and fill it in, with your domain and email.
-3. Run `docker compose up -d` in `/opt/pantry`. Caddy gets the HTTPS certificate by itself.
-4. Fill the product catalogue once: `docker compose run --rm app import-catalogue`.
-5. Back up every night: `crontab -e`, then add `0 3 * * * /opt/pantry/backup.sh`.
+1. Make an SSH key on this laptop, if you don't have one: `ssh-keygen -t ed25519 -C hetzner` (press Enter three
+   times). Show it with `Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub` and paste that line into Hetzner under
+   Security > SSH keys.
+2. Create the server: Ubuntu 24.04, an x86 CX22 is plenty, pick your SSH key, and leave the rest.
+3. Connect from this laptop: `ssh root@<server-ip>`. Then, on the server:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/cupetre/CountIt/main/deploy/setup-server.sh -o setup.sh
+   sh setup.sh you@example.com
+   ```
+
+   It installs Docker, opens only SSH and the web in the firewall, makes a random database password, sets up a
+   nightly backup, and starts the app at `https://<server-ip-with-dashes>.sslip.io`. With a domain of your own, point
+   it at the server's IP and add it after your email.
+4. Open the address on your phone and create your account with the email you gave. Then More > Invite people.
+5. For AI reading: `nano /opt/pantry/.env`, paste the key after `CLAUDE_API_KEY=`, save, and run
+   `cd /opt/pantry && docker compose up -d`. Each person gets `CLAUDE_DAILY_LIMIT` readings a day (20 to start).
+6. Optional, for scanning branded products: `cd /opt/pantry && docker compose run --rm app import-catalogue`.
+
+**Who sees what:** everyone shares one food list, and corrections to it are for everyone. Each person's pantry,
+receipts, meals, recipes, profile and weight are their own.
 
 Every push to `main` that passes the tests builds a new image on GitHub. To update the server by itself too, add the
-repository secrets `SSH_HOST`, `SSH_USER` and `SSH_KEY`.
+repository secrets `SSH_HOST`, `SSH_USER` and `SSH_KEY`. Without them, update by hand on the server:
+`cd /opt/pantry && docker compose pull && docker compose up -d`.
 
 ## Tests
 

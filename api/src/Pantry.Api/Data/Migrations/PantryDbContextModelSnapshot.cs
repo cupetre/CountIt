@@ -173,6 +173,9 @@ namespace Pantry.Api.Data.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsOwner")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -216,6 +219,35 @@ namespace Pantry.Api.Data.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Pantry.Api.Auth.Invite", b =>
+                {
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("InvitedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Email");
+
+                    b.ToTable("Invites");
+                });
+
+            modelBuilder.Entity("Pantry.Api.Claude.ClaudeUsage", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Calls")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "LocalDate");
+
+                    b.ToTable("ClaudeUsage", (string)null);
                 });
 
             modelBuilder.Entity("Pantry.Api.Inventory.ConsumptionEvent", b =>
@@ -351,6 +383,12 @@ namespace Pantry.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EditedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ExternalId")
                         .HasColumnType("text");
 
@@ -458,7 +496,9 @@ namespace Pantry.Api.Data.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("UserId", "Store", "RawFolded")
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Store", "RawFolded")
                         .IsUnique();
 
                     b.ToTable("ProductAliases");
@@ -886,6 +926,15 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Claude.ClaudeUsage", b =>
                 {
                     b.HasOne("Pantry.Api.Auth.AppUser", null)
                         .WithMany()
