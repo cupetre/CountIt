@@ -7,12 +7,13 @@ namespace Pantry.Api.Tracking;
 
 /// <summary>A product from the food list, or just a name. A name that is a plain food (such as "rice") gets its nutrition.</summary>
 public record MealIngredientRequest(Guid? ProductId, string? Name, decimal Quantity, Unit? Unit);
-public record MealRequest(string? Name, List<MealIngredientRequest>? Ingredients);
+/// <summary>Place is optional: the restaurant a dish comes from.</summary>
+public record MealRequest(string? Name, List<MealIngredientRequest>? Ingredients, string? Place = null);
 public record MealLogRequest(DateOnly? Date, MealType? MealType, decimal? Portions);
 public record MealFromDayRequest(string? Name, DateOnly Date, MealType MealType);
 
 public record MealResponse(
-    Guid Id, string Name, List<MealIngredient> Ingredients, MacroTotals Macros, string AddedBy, string? EditedBy,
+    Guid Id, string Name, string? Place, List<MealIngredient> Ingredients, MacroTotals Macros, string AddedBy, string? EditedBy,
     Guid? FavoriteId, int TimesYouHadIt, bool CanDelete);
 
 public static class MealEndpoints
@@ -47,10 +48,10 @@ public static class MealEndpoints
         group.MapPost("", async Task<Results<Created<MealResponse>, ValidationProblem>> (
             MealRequest request, CurrentUser user, PantryDbContext db, FoodLog log, IClock clock, CancellationToken ct) =>
         {
-            var (name, ingredients, errors) = await ReadAsync(request, db, log, ct);
+            var (name, place, ingredients, errors) = await ReadAsync(request, db, log, ct);
             if (errors is not null) return TypedResults.ValidationProblem(errors);
             var meal = new Meal { Name = name, Ingredients = [], Macros = MacroTotals.Zero, CreatedBy = user.Id, CreatedAt = clock.UtcNow };
-            meal.Fill(name, ingredients);
+            meal.Fill(name, place, ingredients);
             db.Meals.Add(meal);
             await db.SaveChangesAsync(ct);
             return TypedResults.Created($"/api/meals/{meal.Id}", (await OneAsync(db, user.Id, meal.Id, ct))!);
@@ -69,7 +70,7 @@ public static class MealEndpoints
             if (ingredients.Count == 0) return Invalid("mealType", "Log something for this meal first.");
 
             var meal = new Meal { Name = name, Ingredients = [], Macros = MacroTotals.Zero, CreatedBy = user.Id, CreatedAt = clock.UtcNow };
-            meal.Fill(name, ingredients);
+            meal.Fill(name, null, ingredients);
             db.Meals.Add(meal);
             db.MealTemplates.Add(Favorite(user.Id, meal));
             await db.SaveChangesAsync(ct);
@@ -81,9 +82,9 @@ public static class MealEndpoints
             Guid id, MealRequest request, CurrentUser user, PantryDbContext db, FoodLog log, IClock clock, CancellationToken ct) =>
         {
             if (await db.Meals.SingleOrDefaultAsync(m => m.Id == id, ct) is not { } meal) return TypedResults.NotFound();
-            var (name, ingredients, errors) = await ReadAsync(request, db, log, ct);
+            var (name, place, ingredients, errors) = await ReadAsync(request, db, log, ct);
             if (errors is not null) return TypedResults.ValidationProblem(errors);
-            meal.Fill(name, ingredients);
+            meal.Fill(name, place, ingredients);
             (meal.EditedBy, meal.EditedAt) = (user.Id, clock.UtcNow);
             await db.SaveChangesAsync(ct);
             return TypedResults.NoContent();
@@ -159,19 +160,21 @@ public static class MealEndpoints
         var people = rows.SelectMany(r => new[] { r.Meal.CreatedBy, r.Meal.EditedBy ?? Guid.Empty }).Distinct().ToList();
         var emails = await db.Users.Where(u => people.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email ?? "", ct);
         var isOwner = await db.Users.AnyAsync(u => u.Id == userId && u.IsOwner, ct);
-        return rows.ConvertAll(r => new MealResponse(r.Meal.Id, r.Meal.Name, r.Meal.Ingredients, r.Meal.Macros,
+        return rows.ConvertAll(r => new MealResponse(r.Meal.Id, r.Meal.Name, r.Meal.Place, r.Meal.Ingredients, r.Meal.Macros,
             emails.GetValueOrDefault(r.Meal.CreatedBy, ""), r.Meal.EditedBy is { } e ? emails.GetValueOrDefault(e) : null,
             r.FavoriteId, r.Times, isOwner || r.Meal.CreatedBy == userId));
     }
 
     /// <summary>Checks the request and works out each ingredient's nutrition.</summary>
-    private static async Task<(string Name, List<MealIngredient> Ingredients, Dictionary<string, string[]>? Errors)> ReadAsync(
+    private static async Task<(string Name, string? Place, List<MealIngredient> Ingredients, Dictionary<string, string[]>? Errors)> ReadAsync(
         MealRequest request, PantryDbContext db, FoodLog log, CancellationToken ct)
     {
-        static (string, List<MealIngredient>, Dictionary<string, string[]>) Fail(string field, string message) =>
-            ("", [], new() { [field] = [message] });
+        static (string, string?, List<MealIngredient>, Dictionary<string, string[]>) Fail(string field, string message) =>
+            ("", null, [], new() { [field] = [message] });
 
         if (request.Name?.Trim() is not { Length: > 0 and <= 100 } name) return Fail("name", "Give the meal a name.");
+        var place = request.Place?.Trim() is { Length: > 0 } p ? p : null;
+        if (place is { Length: > 100 }) return Fail("place", "Keep the place under 100 characters.");
         if (request.Ingredients is not { Count: > 0 and <= MaxIngredients } items)
             return Fail("ingredients", $"Add between 1 and {MaxIngredients} ingredients.");
         if (items.Any(i => i.Quantity is <= 0 or > 10_000)) return Fail("ingredients", "Every ingredient needs an amount above zero.");
@@ -191,6 +194,6 @@ public static class MealEndpoints
                 ? new(null, item.Name!.Trim(), item.Quantity, unit, MacroTotals.Unknown)
                 : new(product.Id, product.Name, item.Quantity, unit, MacroMath.For(product.Per100, item.Quantity, unit, product.GramsPerPiece)));
         }
-        return (name, ingredients, null);
+        return (name, place, ingredients, null);
     }
 }

@@ -39,6 +39,16 @@ dotnet run --project api/src/Pantry.Api -c Release -- import-catalogue
 
 Plain foods such as bananas and rice come from USDA FoodData Central and are added by themselves when the API starts.
 
+## Restaurant dishes
+
+Dishes from places we eat at in Koper live in `api/src/Pantry.Api/Nutrition/restaurant-meals.json`: each cut down to
+its main ingredients for one portion, with amounts guessed from the menu. They are added as the owner's shared meals.
+Run it again after changing the file; dishes someone corrected in the app stay as they are.
+
+```powershell
+dotnet run --project api/src/Pantry.Api -- import-meals
+```
+
 ## Real receipts
 
 Receipts are read by Claude when there is an Anthropic API key. It costs about a cent or two each. Without a key, your
@@ -77,6 +87,7 @@ database at https://localhost:8443.
 5. For AI reading: `nano /opt/pantry/.env`, paste the key after `CLAUDE_API_KEY=`, save, and run
    `cd /opt/pantry && docker compose up -d`. Each person gets `CLAUDE_DAILY_LIMIT` readings a day (20 to start).
 6. Optional, for scanning branded products: `cd /opt/pantry && docker compose run --rm app import-catalogue`.
+7. Optional, for restaurant dishes in Meals: `cd /opt/pantry && docker compose run --rm app import-meals`.
 
 **Who sees what:** everyone shares one food list, and corrections to it are for everyone. Each person's pantry,
 receipts, meals, recipes, profile and weight are their own.

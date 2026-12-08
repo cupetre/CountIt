@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Products/plain-foods.tsv" LogicalName="plain-foods.tsv" />
+    <EmbeddedResource Include="Nutrition/restaurant-meals.json" LogicalName="restaurant-meals.json" />
   </ItemGroup>
 
 </Project>

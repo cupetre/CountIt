@@ -34,6 +34,10 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
           Name
           <input type="text" name="name" maxlength="100" autocomplete="off" placeholder="Chicken curry with rice" [(ngModel)]="name" />
         </label>
+        <label class="field">
+          Where it's from <small class="muted">(optional)</small>
+          <input type="text" name="place" maxlength="100" autocomplete="off" placeholder="A restaurant, such as Pizzeria Atrij, Koper" [(ngModel)]="place" />
+        </label>
 
         <fieldset>
           <legend>Ingredients for one portion</legend>
@@ -71,6 +75,9 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
 
         <p class="total">{{ totalText() }}</p>
         @if (meal(); as m) {
+          @if (m.place) {
+            <p class="muted small">Amounts guessed from the {{ m.place }} menu. Change them if your portion was different.</p>
+          }
           <p class="muted small">Added by {{ m.addedBy }}{{ m.editedBy ? ', last changed by ' + m.editedBy : '' }}.</p>
         }
         @if (error()) {
@@ -95,8 +102,8 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
   `,
   styles: `
     form { display: grid; gap: 1.25rem; margin-top: 1rem; }
-    [name='name'] { width: 100%; }
-    .field:has([name='name']) { justify-items: stretch; }
+    [name='name'], [name='place'] { width: 100%; }
+    .field:has([name='name']), .field:has([name='place']) { justify-items: stretch; }
     fieldset { display: grid; gap: 0.75rem; }
     ol { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
     .row { display: flex; align-items: center; gap: 0.375rem; }
@@ -135,6 +142,7 @@ export class MealFormPage implements OnInit {
   protected readonly meal = signal<Meal | null>(null);
   protected readonly loaded = signal(false);
   protected readonly name = signal('');
+  protected readonly place = signal('');
   protected readonly rows = signal<Row[]>([emptyRow(), emptyRow()]);
   protected readonly suggestions = signal<Product[]>([]);
   protected readonly suggestingFor = signal<number | null>(null);
@@ -167,6 +175,7 @@ export class MealFormPage implements OnInit {
       const meal = await this.api.meal(id);
       this.meal.set(meal);
       this.name.set(meal.name);
+      this.place.set(meal.place ?? '');
       this.rows.set(meal.ingredients.map((i) => ({
         name: i.name, quantity: i.quantity, unit: i.unit, product: null, productId: i.productId,
         saved: { macros: i.macros, quantity: i.quantity, unit: i.unit },
@@ -224,6 +233,7 @@ export class MealFormPage implements OnInit {
     try {
       const meal = await this.api.saveMeal(this.id(), {
         name: this.name().trim(),
+        place: this.place().trim() || null,
         ingredients: this.filled().map((r) => ({ productId: r.productId, name: r.name.trim(), quantity: r.quantity!, unit: r.unit })),
       });
       const date = this.date();

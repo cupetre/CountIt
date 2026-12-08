@@ -21,6 +21,9 @@ import { IconComponent } from '../../shell/icon.component';
             <a class="name" [routerLink]="['/meals', m.id]">
               {{ m.name }}
               <small>{{ macros(m) }}</small>
+              @if (m.place) {
+                <small class="place">From {{ m.place }}</small>
+              }
               <small>{{ about(m) }}</small>
             </a>
             <button type="button" class="star" [class.on]="m.favoriteId" [attr.aria-pressed]="!!m.favoriteId"

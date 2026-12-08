@@ -3,7 +3,7 @@ import { MealPickerComponent } from './meal-picker.component';
 
 const macros = (kcal: number, proteinG: number) => ({ kcal, proteinG, carbsG: 0, fatG: 0, incomplete: false });
 const meal = (id: string, name: string, kcal: number, favoriteId: string | null = null) => ({
-  id, name, macros: macros(kcal, 40), favoriteId, addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: false,
+  id, name, place: null as string | null, macros: macros(kcal, 40), favoriteId, addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: false,
   ingredients: [
     { productId: 'p1', name: 'Chicken breast', quantity: 300, unit: 'G', macros: macros(360, 67) },
     { productId: null, name: 'Curry sauce', quantity: 50, unit: 'G', macros: { ...macros(0, 0), incomplete: true } },
@@ -26,6 +26,12 @@ describe('MealPickerComponent', () => {
     expect(el.textContent).toContain('1090 kcal · 40 g protein');
     expect(el.textContent).toContain('chicken breast, curry sauce');
     expect(el.querySelector('button[aria-label="Keep Chicken curry in favorites"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(el.textContent).not.toContain('From ');
+  });
+
+  it('a restaurant dish says where it is from', async () => {
+    const { el } = await open(undefined, [{ ...meal('m3', 'Pizza Margerita', 1300), place: 'Pizzeria Atrij, Koper' }]);
+    expect(el.textContent).toContain('From Pizzeria Atrij, Koper');
   });
 
   it('searches as you type', async () => {

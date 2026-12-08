@@ -9,7 +9,7 @@ const type = (input: HTMLInputElement | HTMLSelectElement, value: string, event 
 };
 
 const SAVED = {
-  id: 'm1', name: 'Chicken curry', favoriteId: null, addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: true,
+  id: 'm1', name: 'Chicken curry', place: null as string | null, favoriteId: null, addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: true,
   macros: { kcal: 1090, proteinG: 81.8, carbsG: 160, fatG: 10, incomplete: true },
   ingredients: [
     { productId: 'p1', name: 'Chicken breast', quantity: 300, unit: 'G', macros: { kcal: 360, proteinG: 67.5, carbsG: 0, fatG: 8, incomplete: false } },
@@ -36,6 +36,7 @@ describe('MealFormPage', () => {
     const save = http.expectOne({ method: 'POST', url: '/api/meals' });
     expect(save.request.body).toEqual({
       name: 'Chicken curry',
+      place: null,
       ingredients: [
         { productId: null, name: 'Chicken breast', quantity: 300, unit: 'G' },
         { productId: null, name: 'Curry sauce', quantity: 50, unit: 'G' },
@@ -87,5 +88,19 @@ describe('MealFormPage', () => {
     http.expectOne({ method: 'DELETE', url: '/api/meals/m1' }).flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     expect(navigate).toHaveBeenCalledWith('/meals');
+  });
+
+  it('a dish from a restaurant says where from, and keeps it when saved', async () => {
+    const { el, find, http, settle } = render(MealFormPage, { id: 'm1' });
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await settle();
+    http.expectOne('/api/meals/m1').flush({ ...SAVED, name: 'Pizza Margerita', place: 'Pizzeria Atrij, Koper' });
+    await settle();
+    expect(el.querySelector<HTMLInputElement>('[name=place]')!.value).toBe('Pizzeria Atrij, Koper');
+    expect(el.textContent).toContain('Amounts guessed from the Pizzeria Atrij, Koper menu');
+
+    find('button', 'Save').click();
+    const save = http.expectOne({ method: 'PUT', url: '/api/meals/m1' });
+    expect(save.request.body.place).toBe('Pizzeria Atrij, Koper');
   });
 });

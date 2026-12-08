@@ -3320,11 +3320,13 @@ export interface components {
         MealRequest: {
             name: null | string;
             ingredients: null | components["schemas"]["MealIngredientRequest"][];
+            place?: null | string;
         };
         MealResponse: {
             /** Format: uuid */
             id: string;
             name: string;
+            place: null | string;
             ingredients: components["schemas"]["MealIngredient"][];
             macros: components["schemas"]["MacroTotals"];
             addedBy: string;

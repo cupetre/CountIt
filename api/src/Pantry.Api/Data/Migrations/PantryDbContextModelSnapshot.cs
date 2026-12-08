@@ -844,6 +844,10 @@ namespace Pantry.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Place")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("SearchText")
                         .IsRequired()
                         .HasColumnType("text");

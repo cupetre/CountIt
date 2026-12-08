@@ -27,6 +27,7 @@ builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<FoodAdder>();
 builder.Services.AddScoped<FoodEditor>();
 builder.Services.AddScoped<FoodLog>();
+builder.Services.AddScoped<MealImporter>();
 builder.Services.AddOpenApi(o => o.AddSchemaTransformer((schema, _, _) =>
 {
     // An enum that is optional somewhere would otherwise list "null" as one of its values everywhere.
@@ -57,6 +58,17 @@ if (args is ["import-catalogue", ..])
     var kept = await scope.ServiceProvider.GetRequiredService<CatalogueImporter>()
         .ImportAsync(args.ElementAtOrDefault(1) ?? CatalogueImporter.Source, Console.WriteLine, default);
     Console.WriteLine($"Done: {kept:N0} products.");
+    return;
+}
+
+// dotnet run --project api/src/Pantry.Api -- import-meals [file]
+// Restaurant dishes, added as the owner's meals. Without a file, the list that comes with the app.
+if (args is ["import-meals", ..])
+{
+    using var scope = app.Services.CreateScope();
+    var result = await scope.ServiceProvider.GetRequiredService<MealImporter>()
+        .ImportAsync(MealImporter.ReadFile(args.ElementAtOrDefault(1)), default);
+    Console.WriteLine($"Done: {result.Added} dishes added, {result.Updated} updated, {result.Unchanged} unchanged.");
     return;
 }
 
