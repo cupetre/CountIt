@@ -36,6 +36,34 @@ describe('InventoryPage', () => {
     http.expectOne('/api/inventory');
   });
 
+  it('remove asks once more, then deletes the item and reloads', async () => {
+    const { el, find, http, settle } = render(InventoryPage);
+    http.expectOne('/api/inventory').flush([item()]);
+    await settle();
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Remove Chicken breast"]')!.click();
+    await settle();
+    http.expectNone({ method: 'DELETE' });
+    find('button', 'Remove').click();
+    http.expectOne({ method: 'DELETE', url: '/api/inventory/i1' }).flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    http.expectOne('/api/inventory').flush([]);
+    await settle();
+    expect(el.textContent).not.toContain('Chicken breast');
+  });
+
+  it('remove can be called off', async () => {
+    const { el, find, http, settle } = render(InventoryPage);
+    http.expectOne('/api/inventory').flush([item()]);
+    await settle();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Remove Chicken breast"]')!.click();
+    await settle();
+    find('button', 'Keep').click();
+    await settle();
+    expect(find('button', 'Ate it')).toBeTruthy();
+    http.expectNone({ method: 'DELETE' });
+  });
+
   it.each([
     [1, 'urgent'],
     [3, 'soon'],

@@ -60,7 +60,7 @@ const DISMISSED = 'pantry.weighPromptDismissed';
     <h2>Use soon</h2>
     @if (items(); as soon) {
       @if (soon.length) {
-        <app-item-list [items]="soon" (eaten)="eaten($event)" />
+        <app-item-list [items]="soon" (eaten)="eaten($event)" (removed)="load()" />
       } @else {
         <p class="muted">Nothing goes off in the next 3 days.</p>
       }

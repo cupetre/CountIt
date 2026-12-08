@@ -22,7 +22,7 @@ import { Eaten, ItemListComponent } from './item-list.component';
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (items(); as all) {
       @if (shown().length) {
-        <app-item-list [items]="shown()" (eaten)="eaten($event)" />
+        <app-item-list [items]="shown()" (eaten)="eaten($event)" (removed)="load()" />
       } @else if (all.length) {
         <p>Nothing here.</p>
       } @else {

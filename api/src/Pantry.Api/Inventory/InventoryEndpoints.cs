@@ -68,6 +68,10 @@ public static class InventoryEndpoints
             return TypedResults.NoContent();
         });
 
+        group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound>> (
+            Guid id, CurrentUser user, InventoryService inventory, CancellationToken ct) =>
+            await inventory.RemoveAsync(user.Id, id, ct) ? TypedResults.NoContent() : TypedResults.NotFound());
+
         group.MapDelete("/eaten/{eventId:guid}", async Task<Results<NoContent, NotFound>> (
             Guid eventId, CurrentUser user, InventoryService inventory, CancellationToken ct) =>
             await inventory.UndoAsync(user.Id, eventId, ct) ? TypedResults.NoContent() : TypedResults.NotFound());

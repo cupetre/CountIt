@@ -58,6 +58,21 @@ public class InventoryService(PantryDbContext db, IClock clock)
         return true;
     }
 
+    /// <summary>
+    /// Takes the item out as if it was never added: not eaten, not wasted. What was already eaten from it stays in the
+    /// food log. False when there is no such item of yours.
+    /// </summary>
+    public async Task<bool> RemoveAsync(Guid userId, Guid itemId, CancellationToken ct)
+    {
+        if (!await db.InventoryItems.AnyAsync(i => i.Id == itemId && i.UserId == userId, ct)) return false;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.ConsumptionEvents.Where(e => e.InventoryItemId == itemId)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.InventoryItemId, (Guid?)null), ct);
+        await db.InventoryItems.Where(i => i.Id == itemId && i.UserId == userId).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+        return true;
+    }
+
     public async Task UpdateAsync(Guid userId, Guid itemId, UpdateItemRequest change, CancellationToken ct)
     {
         var item = await FindActiveAsync(userId, itemId, ct);

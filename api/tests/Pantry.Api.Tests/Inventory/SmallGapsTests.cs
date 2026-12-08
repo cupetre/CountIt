@@ -50,6 +50,28 @@ public class SmallGapsTests : AppTest
     }
 
     [Fact]
+    public async Task Removing_an_item_takes_it_out_and_keeps_what_was_already_eaten()
+    {
+        var chicken = await Chicken();
+        await Eat(chicken.Id, 200);
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.DeleteAsync($"/api/inventory/{chicken.Id}")).StatusCode);
+
+        Assert.DoesNotContain(await GetAsync<List<InventoryItemResponse>>("/api/inventory"), i => i.Id == chicken.Id);
+        Assert.Equal(0, await InDb(db => db.InventoryItems.CountAsync(i => i.Id == chicken.Id)));
+        Assert.Equal(1, await InDb(db => db.FoodEntries.CountAsync()));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.DeleteAsync($"/api/inventory/{chicken.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Someone_else_cannot_remove_your_item()
+    {
+        var chicken = await Chicken();
+        var other = await InviteAsync("ana@example.com");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/inventory/{chicken.Id}")).StatusCode);
+        Assert.Equal(1, await InDb(db => db.InventoryItems.CountAsync(i => i.Id == chicken.Id)));
+    }
+
+    [Fact]
     public async Task Unknown_undo_is_not_found() =>
         Assert.Equal(HttpStatusCode.NotFound, (await Client.DeleteAsync($"/api/inventory/eaten/{Guid.NewGuid()}")).StatusCode);
 
