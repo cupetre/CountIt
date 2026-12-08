@@ -42,22 +42,50 @@ import { QuickLogComponent } from './quick-log.component';
             <ul>
               @for (e of entries; track e.id) {
                 <li>
-                  <span>{{ e.name }}<small>{{ size(e) }} · {{ e.macros.incomplete ? 'nutrition unknown'
-                    : round(e.macros.kcal) + ' kcal, ' + round(e.macros.proteinG) + ' g protein' }}</small></span>
-                  <button type="button" class="star" [class.on]="starred().has(e.id)" [attr.aria-pressed]="starred().has(e.id)"
-                          [attr.aria-label]="'Save ' + e.name + ' to favorites'" (click)="favorite(e)"><app-icon name="star" /></button>
-                  <button mat-button (click)="remove(e)" [attr.aria-label]="'Remove ' + e.name">Remove</button>
+                  <div class="entry">
+                    <span>{{ e.name }}<small>{{ size(e) }} · {{ nutrition(e) }}</small></span>
+                    @if (!e.wholeMeal) {
+                      <button type="button" class="star" [class.on]="starred().has(e.id)" [attr.aria-pressed]="starred().has(e.id)"
+                              [attr.aria-label]="'Save ' + e.name + ' to favorites'" (click)="favorite(e)"><app-icon name="star" /></button>
+                    }
+                    <button mat-button (click)="startEdit(e)" [attr.aria-label]="'Change ' + e.name" [attr.aria-expanded]="editing() === e.id">Edit</button>
+                  </div>
+                  @if (editing() === e.id) {
+                    <form class="edit" (ngSubmit)="saveEdit(e)">
+                      <label class="field">
+                        {{ e.wholeMeal ? 'Portions' : 'Amount (' + unitName(e) + ')' }}
+                        <input type="number" name="editQuantity" min="0.1" step="any" inputmode="decimal" [(ngModel)]="editQuantity"
+                               [disabled]="e.fromInventory" />
+                      </label>
+                      <label class="field">
+                        Meal
+                        <select name="editMeal" [(ngModel)]="editMeal">
+                          @for (m of meals; track m) {
+                            <option [value]="m">{{ m }}</option>
+                          }
+                        </select>
+                      </label>
+                      @if (e.fromInventory) {
+                        <p class="muted small">From your pantry. To change the amount, remove it and eat it again from the pantry.</p>
+                      }
+                      <div class="edit-actions">
+                        <button mat-flat-button [disabled]="!((editQuantity() ?? 0) > 0)">Save</button>
+                        <button mat-button type="button" (click)="editing.set(null)">Cancel</button>
+                        <button mat-button type="button" class="danger" (click)="remove(e)" [attr.aria-label]="'Remove ' + e.name">Remove</button>
+                      </div>
+                    </form>
+                  }
                 </li>
               }
             </ul>
             @if (saving() === meal) {
-              <form class="save" (ngSubmit)="saveTemplate(meal)">
-                <input type="text" name="templateName" maxlength="100" placeholder="Name, such as My oats"
+              <form class="save" (ngSubmit)="saveAsMeal(meal)">
+                <input type="text" name="templateName" maxlength="100" placeholder="Name, such as Chicken curry with rice"
                        aria-label="Name of the meal" [(ngModel)]="templateName" />
                 <button mat-flat-button [disabled]="!templateName().trim()">Save</button>
               </form>
-            } @else {
-              <button mat-button (click)="saving.set(meal)">Save meal to favorites</button>
+            } @else if (canSaveAsMeal(entries)) {
+              <button mat-button (click)="saving.set(meal)">Save as a meal</button>
             }
           </section>
         }
@@ -67,7 +95,13 @@ import { QuickLogComponent } from './quick-log.component';
       }
     }
 
-    <h2>Add food</h2>
+    @if (status()) {
+      <p class="status" role="status">{{ status() }}</p>
+    }
+    <div class="add-head">
+      <h2>Add food</h2>
+      <a routerLink="/meals">All meals</a>
+    </div>
     <app-quick-log [date]="date()" (logged)="load()" />
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
@@ -83,10 +117,20 @@ import { QuickLogComponent } from './quick-log.component';
     .gym { display: flex; align-items: center; gap: 0.5rem; color: var(--mat-sys-on-surface-variant); }
     .gym input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--mat-sys-primary); }
     ul { list-style: none; margin: 0; padding: 0; }
-    li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0;
-         border-top: 1px solid var(--mat-sys-outline-variant); }
+    li { padding: 0.5rem 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+    .entry { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
     small { display: block; color: var(--mat-sys-on-surface-variant); }
-    li span { flex: 1; min-width: 0; }
+    .entry span { flex: 1; min-width: 0; }
+    .edit { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-top: 0.5rem; padding: 0.75rem;
+            border-radius: 0.75rem; background: var(--mat-sys-surface-container); }
+    .edit input { width: 6rem; }
+    .edit p { flex-basis: 100%; margin: 0; }
+    .edit-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; flex-basis: 100%; }
+    .danger { color: var(--mat-sys-error); }
+    .add-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 1.5rem; }
+    .add-head h2 { margin: 0; }
+    .add-head a { font-weight: 600; }
+    .status { color: var(--mat-sys-primary); font-weight: 600; }
     .star { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%;
             background: none; color: var(--mat-sys-outline); cursor: pointer; }
     .star.on { color: var(--mat-sys-primary); --icon-fill: currentColor; }
@@ -112,8 +156,21 @@ export class LogPage {
     for (const e of this.day()?.entries ?? []) (groups[e.mealType] ??= []).push(e);
     return groups;
   });
+  protected readonly status = signal('');
+  /** The entry being changed, and what it's being changed to. */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly editQuantity = signal<number | null>(null);
+  protected readonly editMeal = signal<MealType>('Lunch');
   protected readonly round = Math.round;
-  protected readonly size = (e: FoodEntry) => formatQuantity(e.quantity, e.unit);
+  protected readonly size = (e: FoodEntry) =>
+    e.wholeMeal ? `${Math.round(e.quantity * 10) / 10} ${e.quantity === 1 ? 'portion' : 'portions'}` : formatQuantity(e.quantity, e.unit);
+  /** A meal with one ingredient unknown still counts what is known, with a + for the rest. */
+  protected readonly nutrition = ({ macros: m }: FoodEntry) =>
+    m.incomplete && m.kcal === 0 ? 'nutrition unknown'
+      : `${Math.round(m.kcal)} kcal, ${Math.round(m.proteinG)} g protein${m.incomplete ? '+' : ''}`;
+  protected readonly unitName =(e: FoodEntry) => (e.unit === 'Pcs' ? 'pieces' : e.unit === 'Ml' ? 'ml' : 'g');
+  /** Only foods logged one by one make a new meal; a meal that is already one doesn't need saving again. */
+  protected readonly canSaveAsMeal = (entries: FoodEntry[]) => entries.some((e) => !e.wholeMeal);
 
   constructor() {
     void this.load();
@@ -146,6 +203,33 @@ export class LogPage {
   protected async remove(e: FoodEntry): Promise<void> {
     try {
       await this.api.removeEntry(e.id);
+      this.editing.set(null);
+      await this.load();
+    } catch (err) {
+      this.error.set(errorText(err));
+    }
+  }
+
+  protected startEdit(e: FoodEntry): void {
+    if (this.editing() === e.id) {
+      this.editing.set(null);
+      return;
+    }
+    this.editQuantity.set(e.quantity);
+    this.editMeal.set(e.mealType);
+    this.editing.set(e.id);
+  }
+
+  protected async saveEdit(e: FoodEntry): Promise<void> {
+    const quantity = this.editQuantity();
+    if (!quantity || quantity <= 0) return;
+    this.error.set('');
+    try {
+      await this.api.editEntry(e.id, {
+        ...(quantity !== e.quantity && !e.fromInventory ? { quantity } : {}),
+        mealType: this.editMeal(),
+      });
+      this.editing.set(null);
       await this.load();
     } catch (err) {
       this.error.set(errorText(err));
@@ -162,11 +246,14 @@ export class LogPage {
     }
   }
 
-  protected async saveTemplate(meal: MealType): Promise<void> {
+  /** What you had at this meal becomes a meal everyone can use, and one of your favorites. */
+  protected async saveAsMeal(meal: MealType): Promise<void> {
+    this.error.set('');
     try {
-      await this.api.saveMealFavorite(this.templateName().trim(), this.date(), meal);
+      const saved = await this.api.mealFromDay(this.templateName().trim(), this.date(), meal);
       this.saving.set(null);
       this.templateName.set('');
+      this.status.set(`Saved ${saved.name} as a meal. It's in your favorites, and everyone can find it under Meals.`);
       await this.quickLog()?.reloadFavorites();
     } catch (err) {
       this.error.set(errorText(err));

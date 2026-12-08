@@ -79,6 +79,39 @@ public class FoodLogTests : AppTest
     }
 
     [Fact]
+    public async Task Changing_the_amount_changes_the_nutrition_and_the_meal_can_move()
+    {
+        await Log(new { mealType = "Lunch", items = new[] { new { productId = await ProductId("Chicken breast"), quantity = 200, unit = "G" } } });
+        var entry = Assert.Single((await Day()).Entries);
+
+        (await Client.PatchAsJsonAsync($"/api/food-log/{entry.Id}", new { quantity = 300, mealType = "Dinner" })).EnsureSuccessStatusCode();
+
+        var edited = Assert.Single((await Day()).Entries);
+        Assert.Equal((300m, MealType.Dinner, 360m), (edited.Quantity, edited.MealType, edited.Macros.Kcal));
+    }
+
+    [Fact]
+    public async Task Food_from_the_pantry_can_move_meal_but_not_change_amount()
+    {
+        var chicken = (await StockUpAsync()).Single(i => i.Name == "Chicken breast");
+        await Log(new { mealType = "Lunch", items = new[] { new { inventoryItemId = chicken.Id, quantity = 200 } } });
+        var entry = Assert.Single((await Day()).Entries);
+
+        Assert.Equal(HttpStatusCode.Conflict, (await Client.PatchAsJsonAsync($"/api/food-log/{entry.Id}", new { quantity = 100 })).StatusCode);
+        (await Client.PatchAsJsonAsync($"/api/food-log/{entry.Id}", new { mealType = "Snack" })).EnsureSuccessStatusCode();
+        Assert.Equal((200m, MealType.Snack), (Assert.Single((await Day()).Entries) is var e ? (e.Quantity, e.MealType) : default));
+    }
+
+    [Fact]
+    public async Task Editing_needs_an_amount_above_zero_and_your_own_entry()
+    {
+        await Log(new { items = new[] { new { name = "Something", quantity = 1, unit = "Pcs" } } });
+        var entry = Assert.Single((await Day()).Entries);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client.PatchAsJsonAsync($"/api/food-log/{entry.Id}", new { quantity = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.PatchAsJsonAsync($"/api/food-log/{Guid.NewGuid()}", new { quantity = 2 })).StatusCode);
+    }
+
+    [Fact]
     public async Task Undoing_ate_it_removes_the_entry_too()
     {
         var chicken = (await StockUpAsync()).Single(i => i.Name == "Chicken breast");

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { Api, errorText, LogItem, MEALS, MealType, mealNow, PreviewItem } from '../../core/api/api';
 import { formatQuantity } from '../../core/format';
+import { MealPickerComponent } from '../meals/meal-picker.component';
 import { FavoritesComponent } from './favorites.component';
 
 interface Line extends PreviewItem {
@@ -12,7 +13,7 @@ interface Line extends PreviewItem {
 /** Type what you ate, check what Pantry understood, log it. Or add a favorite with one tap. */
 @Component({
   selector: 'app-quick-log',
-  imports: [FavoritesComponent, FormsModule, MatButtonModule],
+  imports: [FavoritesComponent, FormsModule, MatButtonModule, MealPickerComponent],
   template: `
     <label class="field">
       Meal
@@ -24,6 +25,11 @@ interface Line extends PreviewItem {
     </label>
 
     <app-favorites [date]="date()" [meal]="meal()" (logged)="logged.emit()" />
+
+    <section class="meals">
+      <h2>Pick a meal</h2>
+      <app-meal-picker [date]="date()" [meal]="meal()" [limit]="4" (logged)="logged.emit()" (favoritesChanged)="reloadFavorites()" />
+    </section>
 
     <label class="field">
       What did you eat?
@@ -65,6 +71,8 @@ interface Line extends PreviewItem {
     small { display: block; color: var(--mat-sys-on-surface-variant); }
     .amount { width: 5rem; }
     p { margin: 0; }
+    .meals { display: grid; gap: 0.75rem; }
+    .meals h2 { margin: 0; }
   `,
 })
 export class QuickLogComponent {

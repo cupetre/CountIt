@@ -90,6 +90,7 @@ app.MapInventory();
 app.MapRecipes();
 app.MapNutrition();
 app.MapFoodLog();
+app.MapMeals();
 app.MapStats();
 app.MapFeedback();
 

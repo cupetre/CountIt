@@ -28,6 +28,9 @@ export type PreviewItem = Schemas['PreviewItem'];
 export type LogItem = Partial<Schemas['LogItem']>;
 export type Favorite = Schemas['FavoriteResponse'];
 export type FavoriteKind = Schemas['FavoriteKind'];
+export type Meal = Schemas['MealResponse'];
+export type MealIngredient = Schemas['MealIngredient'];
+export type MealRequest = Schemas['MealRequest'];
 export type Profile = Schemas['ProfileResponse'];
 export type ProfileRequest = Schemas['ProfileRequest'];
 export type BodyMetric = Schemas['BodyMetricResponse'];
@@ -122,6 +125,24 @@ export class Api {
     this.send(this.http.post('/api/food-log', { date, mealType, items }));
   previewFood = (text: string) => this.send(this.http.post<PreviewItem[]>('/api/food-log/preview', { text }));
   removeEntry = (id: string) => this.send(this.http.delete(`/api/food-log/${id}`));
+  /** A new amount (portions for a whole meal), or another meal of the day. */
+  editEntry = (id: string, edit: { quantity?: number; mealType?: MealType }) =>
+    this.send(this.http.patch(`/api/food-log/${id}`, edit));
+
+  /** Everyone's meals. Your favorites first, then the ones you have most. */
+  meals = (q = '') => this.send(this.http.get<Meal[]>('/api/meals', { params: q ? { q } : {} }));
+  meal = (id: string) => this.send(this.http.get<Meal>(`/api/meals/${id}`));
+  saveMeal = (id: string | undefined, meal: MealRequest) =>
+    id ? this.send(this.http.put(`/api/meals/${id}`, meal)).then(() => this.meal(id))
+      : this.send(this.http.post<Meal>('/api/meals', meal));
+  deleteMeal = (id: string) => this.send(this.http.delete(`/api/meals/${id}`));
+  logMeal = (id: string, date: string, mealType: MealType, portions = 1) =>
+    this.send(this.http.post(`/api/meals/${id}/log`, { date, mealType, portions }));
+  favoriteMeal = (id: string) => this.send(this.http.post(`/api/meals/${id}/favorite`, null));
+  unfavoriteMeal = (id: string) => this.send(this.http.delete(`/api/meals/${id}/favorite`));
+  /** What you logged at that meal becomes a shared meal, and one of your favorites. */
+  mealFromDay = (name: string, date: string, mealType: MealType) =>
+    this.send(this.http.post<Meal>('/api/meals/from-day', { name, date, mealType }));
   favorites = () => this.send(this.http.get<Favorite[]>('/api/favorites'));
   /** What you ate at that meal, kept as one favorite. */
   saveMealFavorite = (name: string, date: string, mealType: MealType) =>

@@ -9,7 +9,10 @@ public record LogRequest(DateOnly? Date, MealType? MealType, List<LogItem>? Item
 public record PreviewRequest(string? Text);
 public record TemplateRequest(string? Name, DateOnly Date, MealType MealType);
 
-public record FoodEntryResponse(Guid Id, MealType MealType, string Name, decimal Quantity, Unit Unit, MacroTotals Macros, bool FromInventory);
+public record FoodEntryResponse(
+    Guid Id, MealType MealType, string Name, decimal Quantity, Unit Unit, MacroTotals Macros, bool FromInventory, bool WholeMeal);
+
+public record EditEntryRequest(decimal? Quantity, MealType? MealType);
 
 public record DaySummary(
     DateOnly Date, bool IsTrainingDay, MacroTargets? Target, MacroTotals Eaten, MacroTotals? Remaining, List<FoodEntryResponse> Entries);
@@ -25,6 +28,10 @@ public record FavoriteResponse(Guid Id, string Name, FavoriteKind Kind, List<Tem
             sum + (i.ProductId is { } id && products.TryGetValue(id, out var p)
                 ? MacroMath.For(p.Per100, i.Quantity, i.Unit, p.GramsPerPiece)
                 : MacroTotals.Unknown)));
+
+    public static FavoriteResponse FromMeal(Guid favoriteId, Meal meal) =>
+        new(favoriteId, meal.Name, FavoriteKind.Meal,
+            meal.Ingredients.ConvertAll(i => new TemplateItem(i.ProductId, i.Name, i.Quantity, i.Unit)), meal.Macros);
 }
 
 public static class FoodLogEndpoints
@@ -43,7 +50,7 @@ public static class FoodLogEndpoints
                 ? new MacroTotals(t.Kcal - eaten.Kcal, t.ProteinG - eaten.ProteinG, t.CarbsG - eaten.CarbsG, t.FatG - eaten.FatG, eaten.Incomplete)
                 : null;
             return TypedResults.Ok(new DaySummary(date, targets.IsTrainingDay, targets.Target, eaten, remaining,
-                entries.ConvertAll(e => new FoodEntryResponse(e.Id, e.MealType, e.Name, e.Quantity, e.Unit, e.Macros, e.ConsumptionEventId is not null))));
+                entries.ConvertAll(e => new FoodEntryResponse(e.Id, e.MealType, e.Name, e.Quantity, e.Unit, e.Macros, e.ConsumptionEventId is not null, e.WholeMeal))));
         });
 
         group.MapPost("/food-log", async Task<Results<NoContent, ValidationProblem>> (
@@ -60,6 +67,20 @@ public static class FoodLogEndpoints
         group.MapPost("/food-log/preview", async (PreviewRequest request, CurrentUser user, FoodLog log, CancellationToken ct) =>
             TypedResults.Ok(request.Text?.Length is > 0 and <= 2000 ? await log.PreviewAsync(user.Id, request.Text, ct) : []));
 
+        group.MapPatch("/food-log/{id:guid}", async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> (
+            Guid id, EditEntryRequest request, CurrentUser user, FoodLog log, CancellationToken ct) =>
+        {
+            if (request.Quantity is <= 0 or > 100_000)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["quantity"] = ["Enter an amount above zero."] });
+            return await log.EditAsync(user.Id, id, request.Quantity, request.MealType, ct) switch
+            {
+                null => TypedResults.NotFound(),
+                FoodLog.EditResult.FromPantry => TypedResults.Problem(
+                    "This came from your pantry. Remove it, then eat it again from the pantry with the right amount.", statusCode: 409),
+                _ => TypedResults.NoContent(),
+            };
+        });
+
         group.MapDelete("/food-log/{id:guid}", async Task<Results<NoContent, NotFound>> (Guid id, CurrentUser user, FoodLog log, CancellationToken ct) =>
             await log.RemoveAsync(user.Id, id, ct) ? TypedResults.NoContent() : TypedResults.NotFound());
 
@@ -69,7 +90,11 @@ public static class FoodLogEndpoints
                 .Where(t => t.UserId == user.Id && (kind == null || t.Kind == kind)).OrderBy(t => t.Kind).ThenBy(t => t.Name).ToListAsync(ct);
             var ids = favorites.SelectMany(f => f.Items).Select(i => i.ProductId).OfType<Guid>().Distinct().ToList();
             var products = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
-            return TypedResults.Ok(favorites.ConvertAll(f => FavoriteResponse.From(f, products)));
+            var mealIds = favorites.Select(f => f.MealId).OfType<Guid>().ToList();
+            var meals = await db.Meals.AsNoTracking().Where(m => mealIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, ct);
+            return TypedResults.Ok(favorites
+                .Select(f => f.MealId is { } id && meals.TryGetValue(id, out var meal) ? FavoriteResponse.FromMeal(f.Id, meal) : FavoriteResponse.From(f, products))
+                .OrderBy(f => f.Kind).ThenBy(f => f.Name).ToList());
         });
 
         group.MapPost("/favorites/meal", async Task<Results<NoContent, ValidationProblem>> (

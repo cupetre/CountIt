@@ -43,4 +43,20 @@ describe('QuickLogComponent', () => {
     const req = http.expectOne((r) => r.url === '/api/favorites/f1/log');
     expect([req.request.params.get('date'), req.request.params.get('mealType')]).toEqual(['2026-12-01', 'Snack']);
   });
+
+  it('a picked meal goes into the meal chosen above it', async () => {
+    const { el, http, settle } = render(QuickLogComponent, { date: '2026-12-01' });
+    await settle();
+    http.expectOne('/api/favorites').flush([]);
+    http.expectOne('/api/meals').flush([{ id: 'm1', name: 'Chicken curry with rice', ingredients: [], favoriteId: null,
+      macros: { kcal: 1090, proteinG: 82, carbsG: 120, fatG: 25, incomplete: false },
+      addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: true }]);
+    const meal = el.querySelector<HTMLSelectElement>('[name=mealType]')!;
+    meal.value = 'Lunch';
+    meal.dispatchEvent(new Event('change'));
+    await settle();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Add Chicken curry with rice"]')!.click();
+    const req = http.expectOne({ method: 'POST', url: '/api/meals/m1/log' });
+    expect(req.request.body).toEqual({ date: '2026-12-01', mealType: 'Lunch', portions: 1 });
+  });
 });

@@ -11,6 +11,8 @@ public record MacroTotals(decimal Kcal, decimal ProteinG, decimal CarbsG, decima
 
     public static MacroTotals operator +(MacroTotals a, MacroTotals b) =>
         new(a.Kcal + b.Kcal, a.ProteinG + b.ProteinG, a.CarbsG + b.CarbsG, a.FatG + b.FatG, a.Incomplete || b.Incomplete);
+
+    public MacroTotals Times(decimal factor) => new(Kcal * factor, ProteinG * factor, CarbsG * factor, FatG * factor, Incomplete);
 }
 
 public static class MacroMath

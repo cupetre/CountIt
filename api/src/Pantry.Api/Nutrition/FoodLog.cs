@@ -109,6 +109,12 @@ public class FoodLog(PantryDbContext db, InventoryService inventory, IClock cloc
     {
         var template = await db.MealTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.Id == templateId && t.UserId == userId, ct);
         if (template is null) return false;
+        if (template.MealId is { } mealId)
+        {
+            if (await db.Meals.AsNoTracking().SingleOrDefaultAsync(m => m.Id == mealId, ct) is not { } shared) return false;
+            await LogMealAsync(userId, shared, date, meal, 1, ct);
+            return true;
+        }
         var items = new List<LogItem>();
         foreach (var t in template.Items)
         {
@@ -122,7 +128,36 @@ public class FoodLog(PantryDbContext db, InventoryService inventory, IClock cloc
         return true;
     }
 
-    private Task<Product?> PlainFoodNamedAsync(string name, CancellationToken ct)
+    /// <summary>A whole meal as one entry, its nutrition times the portions.</summary>
+    public async Task LogMealAsync(Guid userId, Meal shared, DateOnly date, MealType mealType, decimal portions, CancellationToken ct)
+    {
+        db.FoodEntries.Add(new FoodEntry
+        {
+            UserId = userId, LocalDate = date, MealType = mealType, LoggedAt = clock.UtcNow, Name = shared.Name,
+            WholeMeal = true, MealId = shared.Id, Quantity = portions, Unit = Unit.Pcs, Macros = shared.Macros.Times(portions),
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Changes the amount (and with it the nutrition) or the meal of an entry. Null when there is no such entry.</summary>
+    public async Task<EditResult?> EditAsync(Guid userId, Guid entryId, decimal? quantity, MealType? mealType, CancellationToken ct)
+    {
+        var entry = await db.FoodEntries.SingleOrDefaultAsync(e => e.Id == entryId && e.UserId == userId, ct);
+        if (entry is null) return null;
+        if (quantity is { } q && q != entry.Quantity)
+        {
+            // The pantry would have to change too. Removing it puts the food back, then it can be eaten again.
+            if (entry.ConsumptionEventId is not null) return EditResult.FromPantry;
+            (entry.Macros, entry.Quantity) = (entry.Macros.Times(q / entry.Quantity), q);
+        }
+        if (mealType is { } m) entry.MealType = m;
+        await db.SaveChangesAsync(ct);
+        return EditResult.Done;
+    }
+
+    public enum EditResult { Done, FromPantry }
+
+    public Task<Product?> PlainFoodNamedAsync(string name, CancellationToken ct)
     {
         var lower = name.Trim().ToLower();
         return db.Products.FirstOrDefaultAsync(p => p.UserId == null && p.LocalName != null

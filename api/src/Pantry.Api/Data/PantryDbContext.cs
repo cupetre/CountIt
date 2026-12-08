@@ -27,6 +27,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<BodyMetric> BodyMetrics => Set<BodyMetric>();
     public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
     public DbSet<MealTemplate> MealTemplates => Set<MealTemplate>();
+    public DbSet<Meal> Meals => Set<Meal>();
     public DbSet<Invite> Invites => Set<Invite>();
     public DbSet<Pantry.Api.Feedback.FeedbackNote> Feedback => Set<Pantry.Api.Feedback.FeedbackNote>();
     public DbSet<Claude.ClaudeUsage> ClaudeUsage => Set<Claude.ClaudeUsage>();
@@ -128,6 +129,8 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasOne<AppUser>().WithMany().HasForeignKey(f => f.UserId);
             // Undoing "Ate it" removes the event, and the entry goes with it.
             e.HasOne<ConsumptionEvent>().WithMany().HasForeignKey(f => f.ConsumptionEventId).OnDelete(DeleteBehavior.Cascade);
+            // Deleting a shared meal keeps what people already logged.
+            e.HasOne<Meal>().WithMany().HasForeignKey(f => f.MealId).OnDelete(DeleteBehavior.SetNull);
         });
         builder.Entity<MealTemplate>(e =>
         {
@@ -137,6 +140,26 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
                 json => System.Text.Json.JsonSerializer.Deserialize<List<TemplateItem>>(json, System.Text.Json.JsonSerializerOptions.Web)!,
                 new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<TemplateItem>>(
                     (a, b) => a!.SequenceEqual(b!), l => l.Count, l => l.ToList()));
+            // Unfavoriting is the only thing that removes a favorite of a shared meal, apart from deleting the meal.
+            e.HasOne<Meal>().WithMany().HasForeignKey(t => t.MealId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Meal>(e =>
+        {
+            e.Property(m => m.Name).HasMaxLength(100);
+            e.Property(m => m.Ingredients).HasColumnType("jsonb").HasConversion(
+                items => System.Text.Json.JsonSerializer.Serialize(items, System.Text.Json.JsonSerializerOptions.Web),
+                json => System.Text.Json.JsonSerializer.Deserialize<List<MealIngredient>>(json, System.Text.Json.JsonSerializerOptions.Web)!,
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<MealIngredient>>(
+                    (a, b) => a!.SequenceEqual(b!), l => l.Count, l => l.ToList()));
+            e.ComplexProperty(m => m.Macros, m =>
+            {
+                m.Property(x => x.Kcal).HasPrecision(8, 1);
+                m.Property(x => x.ProteinG).HasPrecision(8, 1);
+                m.Property(x => x.CarbsG).HasPrecision(8, 1);
+                m.Property(x => x.FatG).HasPrecision(8, 1);
+            });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(m => m.CreatedBy);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(m => m.EditedBy).OnDelete(DeleteBehavior.SetNull);
         });
         builder.Entity<Invite>().HasKey(i => i.Email);
         builder.Entity<Pantry.Api.Feedback.FeedbackNote>(e =>

@@ -11,6 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
     <p class="muted">Signed in as {{ auth.user()?.email }}</p>
     <div class="actions">
       <a mat-flat-button routerLink="/more/feedback">Report a problem or idea</a>
+      <a mat-stroked-button routerLink="/meals">Meals everyone added</a>
       <a mat-stroked-button routerLink="/more/settings">Your profile and targets</a>
       <a mat-stroked-button routerLink="/progress">Progress: weight and stats</a>
       <a mat-stroked-button routerLink="/inventory/check">Weekly fridge check</a>
