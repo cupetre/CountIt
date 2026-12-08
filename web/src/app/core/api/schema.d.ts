@@ -3373,8 +3373,6 @@ export interface components {
             place: null | string;
             ingredients: components["schemas"]["MealIngredient"][];
             macros: components["schemas"]["MacroTotals"];
-            addedBy: string;
-            editedBy: null | string;
             /** Format: uuid */
             favoriteId: null | string;
             /** Format: int32 */

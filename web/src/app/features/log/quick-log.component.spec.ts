@@ -50,7 +50,7 @@ describe('QuickLogComponent', () => {
     http.expectOne('/api/favorites').flush([]);
     http.expectOne('/api/meals').flush([{ id: 'm1', name: 'Chicken curry with rice', ingredients: [], favoriteId: null,
       macros: { kcal: 1090, proteinG: 82, carbsG: 120, fatG: 25, incomplete: false },
-      addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: true }]);
+      timesYouHadIt: 0, canDelete: true }]);
     const meal = el.querySelector<HTMLSelectElement>('[name=mealType]')!;
     meal.value = 'Lunch';
     meal.dispatchEvent(new Event('change'));

@@ -37,7 +37,9 @@ public class MealImportTests : AppTest
         await Import();
         var found = await GetAsync<List<MealResponse>>("/api/meals?q=atrij margerita");
         var pizza = Assert.Single(found);
-        Assert.Equal(("Pizza Margerita", "Pizzeria Atrij, Koper", ApiFactory.Email), (pizza.Name, pizza.Place, pizza.AddedBy));
+        Assert.Equal(("Pizza Margerita", "Pizzeria Atrij, Koper"), (pizza.Name, pizza.Place));
+        var owner = await InDb(db => db.Users.Where(u => u.IsOwner).Select(u => u.Id).SingleAsync());
+        Assert.Equal(owner, await InDb(db => db.Meals.Where(m => m.Id == pizza.Id).Select(m => m.CreatedBy).SingleAsync()));
         Assert.Contains(pizza.Ingredients, i => i.Name == "Pizza dough");
 
         // The made foods join the food list in both languages.

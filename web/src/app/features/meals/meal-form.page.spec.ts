@@ -9,7 +9,7 @@ const type = (input: HTMLInputElement | HTMLSelectElement, value: string, event 
 };
 
 const SAVED = {
-  id: 'm1', name: 'Chicken curry', englishName: null as string | null, place: null as string | null, favoriteId: null, addedBy: 'a@example.test', editedBy: null, timesYouHadIt: 0, canDelete: true,
+  id: 'm1', name: 'Chicken curry', englishName: null as string | null, place: null as string | null, favoriteId: null, timesYouHadIt: 0, canDelete: true,
   macros: { kcal: 1090, proteinG: 81.8, carbsG: 160, fatG: 10, incomplete: true },
   ingredients: [
     { productId: 'p1', name: 'Chicken breast', quantity: 300, unit: 'G', macros: { kcal: 360, proteinG: 67.5, carbsG: 0, fatG: 8, incomplete: false } },

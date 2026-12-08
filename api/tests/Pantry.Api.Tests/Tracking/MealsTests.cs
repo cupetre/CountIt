@@ -50,7 +50,24 @@ public class MealsTests : AppTest
         Assert.Equal(["Chicken breast", "Rice", "Curry sauce"], meal.Ingredients.Select(i => i.Name));
         // 360 + 730 kcal, 67.5 + 14.26 g protein. The sauce isn't a known food, so the total is "at least".
         Assert.Equal((1090m, 81.8m, true), (decimal.Round(meal.Macros.Kcal), decimal.Round(meal.Macros.ProteinG, 1), meal.Macros.Incomplete));
-        Assert.Equal(ApiFactory.Email, meal.AddedBy);
+        Assert.True(meal.CanDelete);
+    }
+
+    [Fact]
+    public async Task Nobody_is_told_who_added_or_changed_a_meal()
+    {
+        var meal = await Create();
+        var ana = await InviteAsync("ana@example.com");
+        (await ana.PutAsJsonAsync($"/api/meals/{meal.Id}", await CurryRequest("Chicken curry"))).EnsureSuccessStatusCode();
+
+        foreach (var client in new[] { Client, ana })
+        foreach (var url in new[] { "/api/meals", $"/api/meals/{meal.Id}" })
+        {
+            var json = await client.GetStringAsync(url);
+            Assert.DoesNotContain("@example.com", json);
+            Assert.DoesNotContain("addedBy", json);
+            Assert.DoesNotContain("editedBy", json);
+        }
     }
 
     [Fact]
@@ -112,7 +129,7 @@ public class MealsTests : AppTest
     }
 
     [Fact]
-    public async Task Anyone_can_correct_a_meal_and_it_says_who()
+    public async Task Anyone_can_correct_a_meal()
     {
         var meal = await Create();
         var ana = await InviteAsync("ana@example.com");
@@ -124,7 +141,9 @@ public class MealsTests : AppTest
         res.EnsureSuccessStatusCode();
 
         var changed = await GetAsync<MealResponse>($"/api/meals/{meal.Id}");
-        Assert.Equal(("Chicken curry", 240m, "ana@example.com"), (changed.Name, decimal.Round(changed.Macros.Kcal), changed.EditedBy));
+        Assert.Equal(("Chicken curry", 240m), (changed.Name, decimal.Round(changed.Macros.Kcal)));
+        // Kept to itself, so a newer dish list doesn't undo the correction.
+        Assert.NotNull(await InDb(db => db.Meals.Where(m => m.Id == meal.Id).Select(m => m.EditedBy).SingleAsync()));
     }
 
     [Fact]
