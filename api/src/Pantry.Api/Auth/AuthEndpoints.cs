@@ -9,7 +9,8 @@ using Pantry.Api.Data;
 
 namespace Pantry.Api.Auth;
 
-public record MeResponse(Guid Id, string Email, bool IsOwner);
+/// <summary>Since: the day the account was made, the first day there can be anything to look back on.</summary>
+public record MeResponse(Guid Id, string Email, bool IsOwner, DateOnly Since);
 public record InviteRequest(string Email);
 public record InviteResponse(string Email, DateTimeOffset InvitedAt, bool Joined);
 
@@ -66,6 +67,9 @@ public static class AuthEndpoints
                 return TypedResults.Problem("Only invited people can make an account here. Ask the owner to invite you.", statusCode: 403);
 
             var result = await next(ctx);
+            var now = services.GetRequiredService<IClock>().UtcNow;
+            await db.Users.Where(u => u.NormalizedEmail == email.ToUpperInvariant() && u.CreatedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.CreatedAt, now));
             if (isOwner)
                 await db.Users.Where(u => u.NormalizedEmail == email.ToUpperInvariant())
                     .ExecuteUpdateAsync(s => s.SetProperty(u => u.IsOwner, true));
@@ -79,11 +83,13 @@ public static class AuthEndpoints
         }).RequireAuthorization();
 
         group.MapGet("/me", async Task<Results<Ok<MeResponse>, UnauthorizedHttpResult>>
-            (CurrentUser current, PantryDbContext db) =>
+            (CurrentUser current, PantryDbContext db, IClock clock) =>
         {
             var me = await db.Users.Where(u => u.Id == current.Id)
-                .Select(u => new MeResponse(u.Id, u.Email!, u.IsOwner)).SingleOrDefaultAsync();
-            return me is null ? TypedResults.Unauthorized() : TypedResults.Ok(me);
+                .Select(u => new { u.Id, u.Email, u.IsOwner, u.CreatedAt }).SingleOrDefaultAsync();
+            return me is null
+                ? TypedResults.Unauthorized()
+                : TypedResults.Ok(new MeResponse(me.Id, me.Email!, me.IsOwner, clock.ToLocalDate(me.CreatedAt ?? clock.UtcNow)));
         }).RequireAuthorization();
 
         MapInvites(app);

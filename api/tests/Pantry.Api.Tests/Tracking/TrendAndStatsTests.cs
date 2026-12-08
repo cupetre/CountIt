@@ -42,38 +42,45 @@ public class WeightTrendTests
 public class StatsTests : AppTest
 {
     [Fact]
-    public async Task Spend_groups_by_store_and_waste_is_prorated()
+    public async Task Spend_groups_by_store()
     {
-        var chicken = (await StockUpAsync()).Single(i => i.Name == "Chicken breast"); // 534 g for 5.33 €
-        (await Client.PostAsJsonAsync($"/api/inventory/{chicken.Id}/consume", new { quantity = 267, kind = "Wasted" })).EnsureSuccessStatusCode();
-
+        await StockUpAsync();
         var stats = await GetAsync<StatsResponse>("/api/stats?from=2026-12-01&to=2026-12-31");
         Assert.Equal(("Lidl", 14.60m), (stats.ByStore.Single().Store, stats.SpentEur));
-        Assert.Equal((2.67m, 1), (stats.WastedEur, stats.WastedItems)); // half of 5.33 €
     }
 
-    [Fact]
-    public async Task Protein_hit_requires_90_percent()
-    {
-        (await Client.PutAsJsonAsync("/api/profile", new
-        {
-            sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Maintain", gymFrequency = "About3",
-        })).EnsureSuccessStatusCode();
-        (await Client.PostAsJsonAsync("/api/body-metrics", new { date = "2026-12-01", weightKg = 80 })).EnsureSuccessStatusCode(); // 144 g protein
-
-        await InDb(async db =>
+    private Task Ate(params (int Day, decimal Kcal, decimal Protein, decimal Carbs, decimal Fat)[] days) =>
+        InDb(async db =>
         {
             var user = await db.Users.Select(u => u.Id).SingleAsync();
-            FoodEntry Ate(int day, decimal protein) => new()
+            db.FoodEntries.AddRange(days.Select(d => new FoodEntry
             {
-                UserId = user, LocalDate = new(2026, 12, day), Name = "Food", Macros = new(1000, protein, 0, 0),
-            };
-            db.FoodEntries.AddRange(Ate(2, 130), Ate(3, 129)); // 130 is 90% of 144, 129 isn't
+                UserId = user, LocalDate = new(2026, 12, d.Day), Name = "Food", Macros = new(d.Kcal, d.Protein, d.Carbs, d.Fat),
+            }));
             return await db.SaveChangesAsync();
         });
 
+    [Fact]
+    public async Task Averages_count_only_days_with_food_logged()
+    {
+        await Ate((2, 1000, 130, 100, 30), (3, 2000, 90, 200, 50));
         var stats = await GetAsync<StatsResponse>("/api/stats?from=2026-12-01&to=2026-12-31");
-        Assert.Equal((2, 1, 1000m), (stats.LoggedDays, stats.ProteinHitDays, stats.AvgKcal));
+        Assert.Equal((2, 1500m, 110m, 150m, 40m), (stats.LoggedDays, stats.AvgKcal, stats.AvgProteinG, stats.AvgCarbsG, stats.AvgFatG));
+    }
+
+    [Fact]
+    public async Task One_day_is_what_you_ate_that_day()
+    {
+        await Ate((2, 1000, 130, 100, 30), (2, 500, 20, 50, 10), (3, 2000, 90, 200, 50));
+        var stats = await GetAsync<StatsResponse>("/api/stats?from=2026-12-02&to=2026-12-02");
+        Assert.Equal((1, 1500m, 150m, 150m, 40m), (stats.LoggedDays, stats.AvgKcal, stats.AvgProteinG, stats.AvgCarbsG, stats.AvgFatG));
+    }
+
+    [Fact]
+    public async Task Your_account_says_when_you_started()
+    {
+        var me = await GetAsync<Pantry.Api.Auth.MeResponse>("/api/auth/me");
+        Assert.Equal(new DateOnly(2026, 12, 2), me.Since); // FixedClock: signed up on 2 December
     }
 }
 

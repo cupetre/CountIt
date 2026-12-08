@@ -6,6 +6,8 @@ export interface User {
   id: string;
   email: string;
   isOwner: boolean;
+  /** The day the account was made, as yyyy-mm-dd. */
+  since: string;
 }
 
 @Injectable({ providedIn: 'root' })

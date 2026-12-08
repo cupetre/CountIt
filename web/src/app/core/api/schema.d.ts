@@ -3342,6 +3342,8 @@ export interface components {
             id: string;
             email: string;
             isOwner: boolean;
+            /** Format: date */
+            since: string;
         };
         Nutrition: {
             /** Format: double */
@@ -3546,18 +3548,16 @@ export interface components {
             /** Format: double */
             spentEur: number;
             byStore: components["schemas"]["StoreSpend"][];
-            /** Format: double */
-            wastedEur: number;
-            /** Format: int32 */
-            wastedItems: number;
             /** Format: int32 */
             loggedDays: number;
-            /** Format: int32 */
-            proteinHitDays: number;
             /** Format: double */
             avgKcal: number;
             /** Format: double */
             avgProteinG: number;
+            /** Format: double */
+            avgCarbsG: number;
+            /** Format: double */
+            avgFatG: number;
         };
         /** @enum {unknown} */
         StorageLocation: "Fridge" | "Freezer" | "Pantry";

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
@@ -141,7 +141,7 @@ import { QuickLogComponent } from './quick-log.component';
     .save input { flex: 1; min-width: 0; }
   `,
 })
-export class LogPage {
+export class LogPage implements OnInit {
   private readonly api = inject(Api);
   private readonly quickLog = viewChild(QuickLogComponent);
 
@@ -175,7 +175,12 @@ export class LogPage {
   /** Only foods logged one by one make a new meal; a meal that is already one doesn't need saving again. */
   protected readonly canSaveAsMeal = (entries: FoodEntry[]) => entries.some((e) => !e.wholeMeal);
 
-  constructor() {
+  /** Opens at this day, from a link such as the stats. Today when not given or in the future. */
+  readonly startDate = input<string | undefined>(undefined, { alias: 'date' });
+
+  ngOnInit(): void {
+    const start = this.startDate();
+    if (start && /^\d{4}-\d\d-\d\d$/.test(start) && start < this.date()) this.date.set(start);
     void this.load();
   }
 
