@@ -3240,6 +3240,8 @@ export interface components {
             /** Format: uuid */
             favoriteId: null | string;
             purchases: components["schemas"]["PurchaseResponse"][];
+            foodAddedBy?: null | string;
+            foodEditedBy?: null | string;
         };
         InventoryItemResponse: {
             /** Format: uuid */
@@ -3373,6 +3375,8 @@ export interface components {
             place: null | string;
             ingredients: components["schemas"]["MealIngredient"][];
             macros: components["schemas"]["MacroTotals"];
+            addedBy: null | string;
+            editedBy: null | string;
             /** Format: uuid */
             favoriteId: null | string;
             /** Format: int32 */

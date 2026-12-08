@@ -9,7 +9,7 @@ const type = (input: HTMLInputElement | HTMLSelectElement, value: string, event 
 };
 
 const SAVED = {
-  id: 'm1', name: 'Chicken curry', englishName: null as string | null, place: null as string | null, favoriteId: null, timesYouHadIt: 0, canDelete: true,
+  id: 'm1', name: 'Chicken curry', englishName: null as string | null, place: null as string | null, favoriteId: null, addedBy: null as string | null, editedBy: null as string | null, timesYouHadIt: 0, canDelete: true,
   macros: { kcal: 1090, proteinG: 81.8, carbsG: 160, fatG: 10, incomplete: true },
   ingredients: [
     { productId: 'p1', name: 'Chicken breast', quantity: 300, unit: 'G', macros: { kcal: 360, proteinG: 67.5, carbsG: 0, fatG: 8, incomplete: false } },
@@ -89,6 +89,14 @@ describe('MealFormPage', () => {
     http.expectOne({ method: 'DELETE', url: '/api/meals/m1' }).flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     expect(navigate).toHaveBeenCalledWith('/meals');
+  });
+
+  it('only the owner is shown who added and changed a meal', async () => {
+    const { el, http, settle } = render(MealFormPage, { id: 'm1' });
+    await settle();
+    http.expectOne('/api/meals/m1').flush({ ...SAVED, addedBy: 'a@example.test', editedBy: 'b@example.test' });
+    await settle();
+    expect(el.textContent).toContain('Added by a@example.test, last changed by b@example.test. Only you see this.');
   });
 
   it('a dish from a restaurant says where from, and keeps it when saved', async () => {

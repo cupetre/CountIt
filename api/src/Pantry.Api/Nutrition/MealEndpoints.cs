@@ -14,6 +14,7 @@ public record MealFromDayRequest(string? Name, DateOnly Date, MealType MealType)
 
 public record MealResponse(
     Guid Id, string Name, string? EnglishName, string? Place, List<MealIngredient> Ingredients, MacroTotals Macros,
+    string? AddedBy, string? EditedBy,
     Guid? FavoriteId, int TimesYouHadIt, bool CanDelete);
 
 public record MealPlaceResponse(string Place, int Dishes);
@@ -171,9 +172,12 @@ public static class MealEndpoints
 
     private static async Task<List<MealResponse>> RespondAsync(PantryDbContext db, Guid userId, List<Row> rows, CancellationToken ct)
     {
-        // Nobody is told who added or changed a meal. Whether you may delete it is all that's said.
+        // Only the owner is told who added or last changed a meal. Anyone else just learns whether they may delete it.
         var isOwner = await db.Users.AnyAsync(u => u.Id == userId && u.IsOwner, ct);
+        var people = isOwner ? rows.SelectMany(r => new[] { r.Meal.CreatedBy, r.Meal.EditedBy ?? Guid.Empty }).Distinct().ToList() : [];
+        var emails = await db.Users.Where(u => people.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email ?? "", ct);
         return rows.ConvertAll(r => new MealResponse(r.Meal.Id, r.Meal.Name, r.Meal.EnglishName, r.Meal.Place, r.Meal.Ingredients, r.Meal.Macros,
+            emails.GetValueOrDefault(r.Meal.CreatedBy), r.Meal.EditedBy is { } e ? emails.GetValueOrDefault(e) : null,
             r.FavoriteId, r.Times, isOwner || r.Meal.CreatedBy == userId));
     }
 

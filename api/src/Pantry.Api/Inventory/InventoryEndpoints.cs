@@ -17,7 +17,8 @@ public record PurchaseResponse(DateOnly Date, string? Store, decimal? Price, dec
 
 public record InventoryDetailResponse(
     InventoryItemResponse Item, ProductResponse Product, decimal QuantityInitial, decimal? Price, MacroTotals PerPack,
-    decimal? ProteinPerEuro, Guid? FavoriteId, IReadOnlyList<PurchaseResponse> Purchases);
+    decimal? ProteinPerEuro, Guid? FavoriteId, IReadOnlyList<PurchaseResponse> Purchases,
+    string? FoodAddedBy = null, string? FoodEditedBy = null);
 
 public record ConsumeRequest(decimal Quantity, ConsumptionKind Kind);
 
@@ -124,10 +125,20 @@ public static class InventoryEndpoints
         var favorite = (await db.MealTemplates.AsNoTracking().Where(t => t.UserId == user.Id && t.Kind == FavoriteKind.Food).ToListAsync(ct))
             .FirstOrDefault(t => t.Items is [var only] && only.ProductId == item.ProductId)?.Id;
 
+        // Only the owner is told who added the food to the shared list and who last changed it.
+        string? addedBy = null, editedBy = null;
+        if (await db.Users.AnyAsync(u => u.Id == user.Id && u.IsOwner, ct))
+        {
+            var people = new[] { item.Product.UserId, item.Product.EditedBy }.OfType<Guid>().ToList();
+            var emails = await db.Users.Where(u => people.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email ?? "", ct);
+            addedBy = item.Product.UserId is { } a ? emails.GetValueOrDefault(a) : null;
+            editedBy = item.Product.EditedBy is { } e ? emails.GetValueOrDefault(e) : null;
+        }
+
         var perPack = MacroMath.For(item.Product.Per100, item.QuantityInitial, item.Unit, item.Product.GramsPerPiece);
         return TypedResults.Ok(new InventoryDetailResponse(Map(item, clock.Today), ProductResponse.From(item.Product),
             item.QuantityInitial, item.Price, perPack,
             item.Price > 0 && !perPack.Incomplete ? decimal.Round(perPack.ProteinG / item.Price.Value, 1) : null,
-            favorite, purchases));
+            favorite, purchases, addedBy, editedBy));
     }
 }

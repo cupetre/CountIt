@@ -82,6 +82,9 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
           @if (m.place) {
             <p class="muted small">Amounts guessed from the {{ m.place }} menu. Change them if your portion was different.</p>
           }
+          @if (m.addedBy) {
+            <p class="muted small">Added by {{ m.addedBy }}{{ m.editedBy ? ', last changed by ' + m.editedBy : '' }}. Only you see this.</p>
+          }
         }
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>

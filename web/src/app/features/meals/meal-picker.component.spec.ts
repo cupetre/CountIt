@@ -3,7 +3,7 @@ import { MealPickerComponent } from './meal-picker.component';
 
 const macros = (kcal: number, proteinG: number) => ({ kcal, proteinG, carbsG: 0, fatG: 0, incomplete: false });
 const meal = (id: string, name: string, kcal: number, favoriteId: string | null = null) => ({
-  id, name, englishName: null as string | null, place: null as string | null, macros: macros(kcal, 40), favoriteId, timesYouHadIt: 0, canDelete: false,
+  id, name, englishName: null as string | null, place: null as string | null, macros: macros(kcal, 40), favoriteId, addedBy: null, editedBy: null, timesYouHadIt: 0, canDelete: false,
   ingredients: [
     { productId: 'p1', name: 'Chicken breast', quantity: 300, unit: 'G', macros: macros(360, 67) },
     { productId: null, name: 'Curry sauce', quantity: 50, unit: 'G', macros: { ...macros(0, 0), incomplete: true } },

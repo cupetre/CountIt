@@ -95,6 +95,22 @@ public class SmallGapsTests : AppTest
     }
 
     [Fact]
+    public async Task Only_the_owner_is_told_who_changed_a_shared_food()
+    {
+        var chicken = await Chicken();
+        (await Client.PatchAsJsonAsync($"/api/inventory/{chicken.Id}/food", new
+        {
+            name = "Piščančji file", category = "Poultry", per100 = new { kcal = 110, proteinG = 23.5, carbsG = 0, fatG = 1.5 },
+        })).EnsureSuccessStatusCode();
+        var owner = await GetAsync<InventoryDetailResponse>($"/api/inventory/{chicken.Id}");
+        Assert.Equal(ApiFactory.Email, owner.FoodEditedBy);
+
+        ActAs(await InviteAsync("ana@example.com"));
+        var hers = (await StockUpAsync()).First(i => i.ProductId == chicken.ProductId);
+        Assert.DoesNotContain("@example.com", await Client.GetStringAsync($"/api/inventory/{hers.Id}"));
+    }
+
+    [Fact]
     public async Task Editing_your_own_food_changes_it_in_place()
     {
         (await Client.PostAsJsonAsync("/api/inventory", new { name = "Ajvar", quantity = 350 })).EnsureSuccessStatusCode();

@@ -81,6 +81,12 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
       @if (d.product.source === 'Estimate' && d.product.per100) {
         <p class="muted">Nutrition is an estimate. This product wasn't in the food databases.</p>
       }
+      @if (d.foodAddedBy || d.foodEditedBy) {
+        <p class="muted" data-only-owner>
+          {{ d.foodAddedBy ? 'Added to the food list by ' + d.foodAddedBy : 'From the food databases' }}{{ d.foodEditedBy ? ', last changed by ' + d.foodEditedBy : '' }}.
+          Only you see this.
+        </p>
+      }
 
       @if (food(); as f) {
         <form class="food" (ngSubmit)="saveFood(d)">

@@ -54,20 +54,18 @@ public class MealsTests : AppTest
     }
 
     [Fact]
-    public async Task Nobody_is_told_who_added_or_changed_a_meal()
+    public async Task Only_the_owner_is_told_who_added_or_changed_a_meal()
     {
         var meal = await Create();
         var ana = await InviteAsync("ana@example.com");
         (await ana.PutAsJsonAsync($"/api/meals/{meal.Id}", await CurryRequest("Chicken curry"))).EnsureSuccessStatusCode();
 
-        foreach (var client in new[] { Client, ana })
+        var seen = await GetAsync<MealResponse>($"/api/meals/{meal.Id}");
+        Assert.Equal((ApiFactory.Email, "ana@example.com"), (seen.AddedBy, seen.EditedBy));
+        Assert.Equal(ApiFactory.Email, (await GetAsync<List<MealResponse>>("/api/meals"))[0].AddedBy);
+
         foreach (var url in new[] { "/api/meals", $"/api/meals/{meal.Id}" })
-        {
-            var json = await client.GetStringAsync(url);
-            Assert.DoesNotContain("@example.com", json);
-            Assert.DoesNotContain("addedBy", json);
-            Assert.DoesNotContain("editedBy", json);
-        }
+            Assert.DoesNotContain("@example.com", await ana.GetStringAsync(url));
     }
 
     [Fact]
