@@ -65,18 +65,6 @@ describe('MealPickerComponent', () => {
     expect(page.el.querySelector('[aria-label="Show meals"]')).toBeNull();
   });
 
-  it('half a portion is logged as half', async () => {
-    const { el, http, settle } = await open();
-    el.querySelector<HTMLButtonElement>('button[aria-label="½ portion"]')!.click();
-    await settle();
-    el.querySelector<HTMLButtonElement>('button[aria-label="Add Oats with banana"]')!.click();
-    const req = http.expectOne({ method: 'POST', url: '/api/meals/m2/log' });
-    expect(req.request.body.portions).toBe(0.5);
-    req.flush(null, { status: 204, statusText: 'No Content' });
-    await settle();
-    expect(el.querySelector('[role=status]')!.textContent).toContain('Added ½ × Oats with banana to lunch.');
-  });
-
   it('searches as you type', async () => {
     vi.useFakeTimers();
     try {

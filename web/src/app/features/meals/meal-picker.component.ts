@@ -23,12 +23,6 @@ import { IconComponent } from '../../shell/icon.component';
         }
       </div>
     }
-    <div class="portions" role="group" aria-label="Portion">
-      <span>Portion</span>
-      @for (p of portionChoices; track p[0]) {
-        <button type="button" [attr.aria-pressed]="portions() === p[0]" [attr.aria-label]="p[1] + ' portion'" (click)="portions.set(p[0])">{{ p[1] }}</button>
-      }
-    </div>
     @if (loaded()) {
       <ul>
         @for (m of shown(); track m.id) {
@@ -80,12 +74,6 @@ import { IconComponent } from '../../shell/icon.component';
     /* One row that scrolls sideways, so many places don't push the meals down. */
     .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .filters button { flex: none; }
-    .portions { display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
-    .portions span { margin-right: 0.25rem; }
-    .portions button { min-width: 2.5rem; height: 2rem; padding: 0 0.5rem; border: 1px solid var(--mat-sys-outline-variant);
-                       border-radius: 1rem; background: none; color: inherit; font: inherit; cursor: pointer; }
-    .portions button[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
-                                            border-color: transparent; font-weight: 600; }
     .en { font-style: italic; }
     .new, .all { font-weight: 600; white-space: nowrap; }
     ul { list-style: none; margin: 0; padding: 0; }
@@ -119,8 +107,6 @@ export class MealPickerComponent implements OnInit, OnDestroy {
   /** '' for all meals, the high-protein list, or one place's dishes. */
   protected readonly filter = signal('');
   protected readonly places = signal<MealPlace[]>([]);
-  protected readonly portionChoices: [number, string][] = [[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2']];
-  protected readonly portions = signal(1);
   protected readonly meals = signal<Meal[]>([]);
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
@@ -169,10 +155,8 @@ export class MealPickerComponent implements OnInit, OnDestroy {
   protected add = (m: Meal) =>
     this.run(async () => {
       const meal = this.mealToAdd();
-      const portions = this.portions();
-      await this.api.logMeal(m.id, this.date(), meal, portions);
-      const amount = portions === 1 ? '' : `${this.portionChoices.find((p) => p[0] === portions)![1]} × `;
-      this.status.set(`Added ${amount}${m.name} to ${meal.toLowerCase()}.`);
+      await this.api.logMeal(m.id, this.date(), meal);
+      this.status.set(`Added ${m.name} to ${meal.toLowerCase()}.`);
       this.logged.emit();
     });
 
