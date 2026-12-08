@@ -2505,6 +2505,8 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
+                    place?: string;
+                    highProtein?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -2557,6 +2559,41 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meals/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MealPlaceResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3317,15 +3354,22 @@ export interface components {
             /** Format: double */
             portions: null | number;
         };
+        MealPlaceResponse: {
+            place: string;
+            /** Format: int32 */
+            dishes: number;
+        };
         MealRequest: {
             name: null | string;
             ingredients: null | components["schemas"]["MealIngredientRequest"][];
             place?: null | string;
+            englishName?: null | string;
         };
         MealResponse: {
             /** Format: uuid */
             id: string;
             name: string;
+            englishName: null | string;
             place: null | string;
             ingredients: components["schemas"]["MealIngredient"][];
             macros: components["schemas"]["MacroTotals"];

@@ -835,9 +835,16 @@ namespace Pantry.Api.Data.Migrations
                     b.Property<Guid?>("EditedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("EnglishName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Ingredients")
                         .IsRequired()
                         .HasColumnType("jsonb");
+
+                    b.Property<bool>("Listed")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()

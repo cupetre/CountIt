@@ -31,6 +31,7 @@ export type FavoriteKind = Schemas['FavoriteKind'];
 export type Meal = Schemas['MealResponse'];
 export type MealIngredient = Schemas['MealIngredient'];
 export type MealRequest = Schemas['MealRequest'];
+export type MealPlace = Schemas['MealPlaceResponse'];
 export type Profile = Schemas['ProfileResponse'];
 export type ProfileRequest = Schemas['ProfileRequest'];
 export type BodyMetric = Schemas['BodyMetricResponse'];
@@ -134,7 +135,12 @@ export class Api {
     this.send(this.http.patch(`/api/food-log/${id}`, edit));
 
   /** Everyone's meals. Your favorites first, then the ones you have most. */
-  meals = (q = '') => this.send(this.http.get<Meal[]>('/api/meals', { params: q ? { q } : {} }));
+  /** Search, or browse one place's dishes, or the high-protein ones. */
+  meals = (q = '', filter: { place?: string; highProtein?: boolean } = {}) =>
+    this.send(this.http.get<Meal[]>('/api/meals', {
+      params: { ...(q ? { q } : {}), ...(filter.place ? { place: filter.place } : {}), ...(filter.highProtein ? { highProtein: true } : {}) },
+    }));
+  mealPlaces = () => this.send(this.http.get<MealPlace[]>('/api/meals/places'));
   meal = (id: string) => this.send(this.http.get<Meal>(`/api/meals/${id}`));
   saveMeal = (id: string | undefined, meal: MealRequest) =>
     id ? this.send(this.http.put(`/api/meals/${id}`, meal)).then(() => this.meal(id))

@@ -43,4 +43,9 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-          script: cd /opt/pantry && docker compose pull app && docker compose up -d && docker image prune -f
+          # The dish list comes with the app: adding it again only adds or updates what changed. Before the owner
+          # has signed up there's nobody to add it as, which mustn't stop the update.
+          script: |
+            cd /opt/pantry && docker compose pull app && docker compose up -d
+            docker compose run --rm app import-meals || echo "Dishes not imported yet."
+            docker image prune -f

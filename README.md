@@ -43,9 +43,9 @@ Plain foods such as bananas and rice come from USDA FoodData Central and are add
 
 Dishes from places we eat at (in Koper, and Que Pasa's student menu in Ljubljana) and everyday dishes such as pad thai,
 sushi or burek live in `api/src/Pantry.Api/Nutrition/restaurant-meals.json`: each cut down to its main ingredients for one
-portion, with amounts guessed. They are added as the owner's shared meals. Run it again after changing the file:
-restaurant dishes are updated, unless someone corrected them in the app. Everyday dishes are only ever added, because
-someone may have a meal of their own with the same name.
+portion, with amounts guessed, and each with an English name. They are added as the owner's shared meals. Run it again
+after changing the file: dishes from the list are updated, unless someone corrected them in the app. Someone's own meal
+that happens to have a dish's name is never touched.
 
 ```powershell
 dotnet run --project api/src/Pantry.Api -- import-meals
@@ -89,14 +89,23 @@ database at https://localhost:8443.
 5. For AI reading: `nano /opt/pantry/.env`, paste the key after `CLAUDE_API_KEY=`, save, and run
    `cd /opt/pantry && docker compose up -d`. Each person gets `CLAUDE_DAILY_LIMIT` readings a day (20 to start).
 6. Optional, for scanning branded products: `cd /opt/pantry && docker compose run --rm app import-catalogue`.
-7. Optional, for restaurant dishes in Meals: `cd /opt/pantry && docker compose run --rm app import-meals`.
+7. Optional, for restaurant dishes in Meals: `cd /opt/pantry && docker compose run --rm app import-meals`. With the
+   server updating itself (below), this runs on every update.
 
 **Who sees what:** everyone shares one food list, and corrections to it are for everyone. Each person's pantry,
 receipts, meals, recipes, profile and weight are their own.
 
 Every push to `main` that passes the tests builds a new image on GitHub. To update the server by itself too, add the
-repository secrets `SSH_HOST`, `SSH_USER` and `SSH_KEY`. Without them, update by hand on the server:
-`cd /opt/pantry && docker compose pull && docker compose up -d`.
+repository secrets `SSH_HOST`, `SSH_USER` and `SSH_KEY`; it then also runs `import-meals`. Without them, update by hand
+on the server: `cd /opt/pantry && docker compose pull && docker compose up -d`.
+
+Setting it up, once:
+
+1. On your computer, make a key only for this: `ssh-keygen -t ed25519 -f pantry-deploy -N '""' -C pantry-deploy`.
+2. Let it in on the server: `type pantry-deploy.pub | ssh root@<server-ip> "cat >> ~/.ssh/authorized_keys"`.
+3. On GitHub, Settings > Secrets and variables > Actions > New repository secret: `SSH_HOST` is the server's IP,
+   `SSH_USER` is `root`, and `SSH_KEY` is the whole content of the file `pantry-deploy` (the one without `.pub`).
+4. Delete `pantry-deploy` from your computer if you like; GitHub keeps its copy.
 
 ## Tests
 

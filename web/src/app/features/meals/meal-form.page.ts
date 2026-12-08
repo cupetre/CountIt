@@ -35,6 +35,10 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
           <input type="text" name="name" maxlength="100" autocomplete="off" placeholder="Chicken curry with rice" [(ngModel)]="name" />
         </label>
         <label class="field">
+          Name in English <small class="muted">(optional, for anyone who doesn't read Slovenian)</small>
+          <input type="text" name="englishName" maxlength="100" autocomplete="off" placeholder="Chicken curry with rice" [(ngModel)]="englishName" />
+        </label>
+        <label class="field">
           Where it's from <small class="muted">(optional)</small>
           <input type="text" name="place" maxlength="100" autocomplete="off" placeholder="A restaurant, such as Pizzeria Atrij, Koper" [(ngModel)]="place" />
         </label>
@@ -102,8 +106,8 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
   `,
   styles: `
     form { display: grid; gap: 1.25rem; margin-top: 1rem; }
-    [name='name'], [name='place'] { width: 100%; }
-    .field:has([name='name']), .field:has([name='place']) { justify-items: stretch; }
+    [name='name'], [name='englishName'], [name='place'] { width: 100%; }
+    .field:has([name='name']), .field:has([name='englishName']), .field:has([name='place']) { justify-items: stretch; }
     fieldset { display: grid; gap: 0.75rem; }
     ol { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
     .row { display: flex; align-items: center; gap: 0.375rem; }
@@ -143,6 +147,7 @@ export class MealFormPage implements OnInit {
   protected readonly loaded = signal(false);
   protected readonly name = signal('');
   protected readonly place = signal('');
+  protected readonly englishName = signal('');
   protected readonly rows = signal<Row[]>([emptyRow(), emptyRow()]);
   protected readonly suggestions = signal<Product[]>([]);
   protected readonly suggestingFor = signal<number | null>(null);
@@ -176,6 +181,7 @@ export class MealFormPage implements OnInit {
       this.meal.set(meal);
       this.name.set(meal.name);
       this.place.set(meal.place ?? '');
+      this.englishName.set(meal.englishName ?? '');
       this.rows.set(meal.ingredients.map((i) => ({
         name: i.name, quantity: i.quantity, unit: i.unit, product: null, productId: i.productId,
         saved: { macros: i.macros, quantity: i.quantity, unit: i.unit },
@@ -234,6 +240,7 @@ export class MealFormPage implements OnInit {
       const meal = await this.api.saveMeal(this.id(), {
         name: this.name().trim(),
         place: this.place().trim() || null,
+        englishName: this.englishName().trim() || null,
         ingredients: this.filled().map((r) => ({ productId: r.productId, name: r.name.trim(), quantity: r.quantity!, unit: r.unit })),
       });
       const date = this.date();

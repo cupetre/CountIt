@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, OnDestroy, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, Meal, mealNow, MealType } from '../../core/api/api';
+import { Api, errorText, Meal, mealNow, MealPlace, MealType } from '../../core/api/api';
 import { IconComponent } from '../../shell/icon.component';
 
 /** Search everyone's meals and add one to the day with the +. The star keeps it in your favorites. */
@@ -14,12 +14,30 @@ import { IconComponent } from '../../shell/icon.component';
              autocomplete="off" [(ngModel)]="query" (ngModelChange)="typed()" />
       <a class="new" routerLink="/meals/new" [queryParams]="{ date: date(), mealType: mealToAdd() }">Add a meal</a>
     </div>
+    @if (browsing()) {
+      <div class="choices filters" role="group" aria-label="Show meals">
+        <button type="button" [attr.aria-pressed]="filter() === ''" (click)="show('')">All</button>
+        <button type="button" [attr.aria-pressed]="filter() === protein" (click)="show(protein)">High protein</button>
+        @for (p of places(); track p.place) {
+          <button type="button" [attr.aria-pressed]="filter() === p.place" (click)="show(p.place)">{{ short(p.place) }}</button>
+        }
+      </div>
+    }
+    <div class="portions" role="group" aria-label="Portion">
+      <span>Portion</span>
+      @for (p of portionChoices; track p[0]) {
+        <button type="button" [attr.aria-pressed]="portions() === p[0]" [attr.aria-label]="p[1] + ' portion'" (click)="portions.set(p[0])">{{ p[1] }}</button>
+      }
+    </div>
     @if (loaded()) {
       <ul>
         @for (m of shown(); track m.id) {
           <li>
             <a class="name" [routerLink]="['/meals', m.id]">
               {{ m.name }}
+              @if (m.englishName) {
+                <small class="en" lang="en">{{ m.englishName }}</small>
+              }
               <small>{{ macros(m) }}</small>
               @if (m.place) {
                 <small class="place">From {{ m.place }}</small>
@@ -34,7 +52,9 @@ import { IconComponent } from '../../shell/icon.component';
           </li>
         } @empty {
           <li class="none muted">
-            @if (query().trim()) {
+            @if (filter()) {
+              Nothing here{{ query().trim() ? ' with that name' : '' }}.
+            } @else if (query().trim()) {
               No meal called that yet. <a routerLink="/meals/new" [queryParams]="{ date: date(), mealType: mealToAdd(), name: query().trim() }">Add it</a>, and everyone can use it.
             } @else {
               No meals yet. Add the first one, such as chicken curry with rice, and everyone can use it.
@@ -57,6 +77,16 @@ import { IconComponent } from '../../shell/icon.component';
     :host { display: grid; gap: 0.75rem; }
     .search { display: flex; align-items: center; gap: 0.75rem; }
     .search input { flex: 1; width: 0; min-width: 0; }
+    /* One row that scrolls sideways, so many places don't push the meals down. */
+    .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .filters button { flex: none; }
+    .portions { display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
+    .portions span { margin-right: 0.25rem; }
+    .portions button { min-width: 2.5rem; height: 2rem; padding: 0 0.5rem; border: 1px solid var(--mat-sys-outline-variant);
+                       border-radius: 1rem; background: none; color: inherit; font: inherit; cursor: pointer; }
+    .portions button[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
+                                            border-color: transparent; font-weight: 600; }
+    .en { font-style: italic; }
     .new, .all { font-weight: 600; white-space: nowrap; }
     ul { list-style: none; margin: 0; padding: 0; }
     li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--mat-sys-outline-variant); }
@@ -85,6 +115,12 @@ export class MealPickerComponent implements OnInit, OnDestroy {
   readonly favoritesChanged = output<void>();
 
   protected readonly query = signal('');
+  protected readonly protein = 'High protein';
+  /** '' for all meals, the high-protein list, or one place's dishes. */
+  protected readonly filter = signal('');
+  protected readonly places = signal<MealPlace[]>([]);
+  protected readonly portionChoices: [number, string][] = [[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2']];
+  protected readonly portions = signal(1);
   protected readonly meals = signal<Meal[]>([]);
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
@@ -93,10 +129,13 @@ export class MealPickerComponent implements OnInit, OnDestroy {
   protected readonly mealToAdd = computed(() => this.meal() ?? mealNow());
   protected readonly shown = computed(() => (this.limit() ? this.meals().slice(0, this.limit()!) : this.meals()));
   protected readonly more = computed(() => this.shown().length < this.meals().length);
+  /** The full list browses; the short one on Today only searches. */
+  protected readonly browsing = computed(() => !this.limit());
   private timer?: ReturnType<typeof setTimeout>;
 
   ngOnInit(): void {
     void this.search();
+    if (this.browsing()) this.api.mealPlaces().then((p) => this.places.set(p), () => undefined);
   }
 
   ngOnDestroy(): void {
@@ -107,6 +146,14 @@ export class MealPickerComponent implements OnInit, OnDestroy {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.search(), 250);
   }
+
+  protected show(filter: string): void {
+    this.filter.set(filter);
+    void this.search();
+  }
+
+  /** "Pizzeria Atrij, Koper" is "Pizzeria Atrij" on its button. */
+  protected short = (place: string) => place.split(',')[0];
 
   protected macros(m: Meal): string {
     if (m.macros.incomplete && m.macros.kcal === 0) return 'Nutrition unknown';
@@ -122,8 +169,10 @@ export class MealPickerComponent implements OnInit, OnDestroy {
   protected add = (m: Meal) =>
     this.run(async () => {
       const meal = this.mealToAdd();
-      await this.api.logMeal(m.id, this.date(), meal);
-      this.status.set(`Added ${m.name} to ${meal.toLowerCase()}.`);
+      const portions = this.portions();
+      await this.api.logMeal(m.id, this.date(), meal, portions);
+      const amount = portions === 1 ? '' : `${this.portionChoices.find((p) => p[0] === portions)![1]} × `;
+      this.status.set(`Added ${amount}${m.name} to ${meal.toLowerCase()}.`);
       this.logged.emit();
     });
 
@@ -137,10 +186,11 @@ export class MealPickerComponent implements OnInit, OnDestroy {
 
   private async search(): Promise<void> {
     const query = this.query().trim();
+    const filter = this.filter();
     try {
-      const found = await this.api.meals(query);
-      // Slow answers for what was typed before are dropped.
-      if (this.query().trim() !== query) return;
+      const found = await this.api.meals(query, filter === this.protein ? { highProtein: true } : { place: filter || undefined });
+      // Slow answers for what was typed or picked before are dropped.
+      if (this.query().trim() !== query || this.filter() !== filter) return;
       this.meals.set(found);
       this.loaded.set(true);
     } catch (e) {

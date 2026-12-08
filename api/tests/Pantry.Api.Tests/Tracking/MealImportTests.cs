@@ -73,24 +73,74 @@ public class MealImportTests : AppTest
     }
 
     [Fact]
-    public async Task An_everyday_dish_is_added_once_and_never_replaces_someones_own_meal()
+    public async Task An_everyday_dish_never_replaces_someones_own_meal_of_that_name()
     {
         (await Client.PostAsJsonAsync("/api/meals", new
         {
             name = "Pad thai s piščancem", ingredients = new[] { new { name = "Rice", quantity = 80, unit = "G" } },
         })).EnsureSuccessStatusCode();
         await Import();
+        await Import();
 
         var padThai = await GetAsync<List<MealResponse>>("/api/meals?q=pad thai piščancem");
         Assert.Equal(["Rice"], Assert.Single(padThai).Ingredients.Select(i => i.Name));
-        var noodles = Assert.Single(await GetAsync<List<MealResponse>>("/api/meals?q=chow mein piščancem"));
-        Assert.Null(noodles.Place);
+    }
 
+    [Fact]
+    public async Task Everyday_dishes_have_both_names_and_are_found_by_either()
+    {
+        await Import();
+        var noodles = Assert.Single(await GetAsync<List<MealResponse>>("/api/meals?q=chow mein piščancem"));
+        Assert.Equal(("Ocvrti rezanci s piščancem", "Chicken chow mein", null), (noodles.Name, noodles.EnglishName, noodles.Place));
+        Assert.Single(await GetAsync<List<MealResponse>>("/api/meals?q=ocvrti rezanci piscancem"));
+
+        // A listed everyday dish is updated like a restaurant's.
         var file = MealImporter.ReadFile();
-        var everyday = file.Places.Single(p => p.Place is null).Dishes;
-        everyday[0].Ingredients[0] = everyday[0].Ingredients[0] with { G = 500 };
+        var dish = file.Places.Single(p => p.Place is null).Dishes.Single(d => d.Name == noodles.Name);
+        dish.Ingredients[0] = dish.Ingredients[0] with { G = 150 };
         var again = await Import(file);
-        Assert.Equal((0, 0), (again.Added, again.Updated));
+        Assert.Equal((0, 1), (again.Added, again.Updated));
+    }
+
+    [Fact]
+    public async Task A_dish_from_an_older_list_is_renamed_not_added_again()
+    {
+        // As the first list added it: no English name, the old name, not marked as listed.
+        var file = MealImporter.ReadFile();
+        var dish = file.Places.Single(p => p.Place is null).Dishes.Single(d => d.Name == "Ocvrt riž z jajcem");
+        await Import(file with { Places = [new(null, [new(dish.OldName!, dish.Ingredients)])] });
+        await InDb(db => db.Meals.ExecuteUpdateAsync(s => s.SetProperty(m => m.Listed, false)));
+
+        var result = await Import();
+        Assert.Equal(1, result.Updated);
+        var rice = Assert.Single(await GetAsync<List<MealResponse>>("/api/meals?q=fried rice jajcem"));
+        Assert.Equal(("Ocvrt riž z jajcem", "Egg fried rice"), (rice.Name, rice.EnglishName));
+    }
+
+    [Fact]
+    public async Task Meals_can_be_browsed_by_place()
+    {
+        await Import();
+        var places = await GetAsync<List<MealPlaceResponse>>("/api/meals/places");
+        Assert.Contains(new MealPlaceResponse("Cantina Que Pasa, Ljubljana", 31), places);
+        Assert.Equal(places.OrderBy(p => p.Place).Select(p => p.Place), places.Select(p => p.Place));
+
+        var quePasa = await GetAsync<List<MealResponse>>("/api/meals?place=" + Uri.EscapeDataString("Cantina Que Pasa, Ljubljana"));
+        Assert.Equal(31, quePasa.Count);
+        Assert.All(quePasa, m => Assert.Equal("Cantina Que Pasa, Ljubljana", m.Place));
+    }
+
+    [Fact]
+    public async Task High_protein_meals_come_most_protein_per_calorie_first()
+    {
+        await Import();
+        var meals = await GetAsync<List<MealResponse>>("/api/meals?highProtein=true");
+
+        Assert.All(meals, m => Assert.True(m.Macros.ProteinG >= 25 && m.Macros.ProteinG * 4 >= m.Macros.Kcal / 4, m.Name));
+        Assert.Contains(meals, m => m.Name == "Piščančje prsi z rižem in brokolijem");
+        Assert.DoesNotContain(meals, m => m.Name == "Pizza Margerita");
+        var ratios = meals.ConvertAll(m => m.Macros.ProteinG / (m.Macros.Kcal + 1));
+        Assert.Equal(ratios.OrderByDescending(r => r), ratios);
     }
 
     [Fact]

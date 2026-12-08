@@ -8,8 +8,8 @@ namespace Pantry.Api.Tracking;
 
 /// <summary>
 /// Dishes from restaurants we eat at, cut down to a handful of main ingredients for one portion, guessed from the menu.
-/// They are added as the owner's meals. Run it again after changing the file: a dish someone corrected in the app stays as it is,
-/// and an everyday dish (without a place) is only ever added, never changed.
+/// They are added as the owner's meals and marked as listed. Run it again after changing the file: listed dishes are updated,
+/// unless someone corrected them in the app. Someone's own meal that happens to have a dish's name is never touched.
 /// </summary>
 public class MealImporter(PantryDbContext db, IClock clock)
 {
@@ -22,7 +22,8 @@ public class MealImporter(PantryDbContext db, IClock clock)
 
     /// <summary>Dishes from one restaurant. Without a place they are everyday dishes, such as pad thai or burek.</summary>
     public record DishPlace(string? Place, List<Dish> Dishes);
-    public record Dish(string Name, List<DishPart> Ingredients);
+    /// <summary>OldName: what the dish was called before, so a renamed dish is updated instead of added again.</summary>
+    public record Dish(string Name, List<DishPart> Ingredients, string? En = null, string? OldName = null);
     public record DishPart(string Food, decimal G);
 
     public record Result(int Added, int Updated, int Unchanged);
@@ -65,25 +66,33 @@ public class MealImporter(PantryDbContext db, IClock clock)
                 return new MealIngredient(food.Id, food.Name, part.G, Unit.G, MacroMath.For(food.Per100, part.G, Unit.G, food.GramsPerPiece));
             });
 
-            var meal = existing.Find(m => m.Place == place.Place && string.Equals(m.Name, dish.Name, StringComparison.OrdinalIgnoreCase));
+            var meal = existing.Find(m => m.Place == place.Place && (Same(m.Name, dish.Name) || Same(m.Name, dish.OldName)));
             if (meal is null)
             {
-                meal = new Meal { Name = dish.Name, Ingredients = [], Macros = MacroTotals.Zero, CreatedBy = owner, CreatedAt = clock.UtcNow };
+                meal = new Meal { Name = dish.Name, Ingredients = [], Macros = MacroTotals.Zero, CreatedBy = owner, CreatedAt = clock.UtcNow, Listed = true };
                 db.Meals.Add(meal);
                 added++;
             }
-            // An everyday dish of the same name may be someone's own meal, so it is never changed.
-            else if (meal.EditedBy is not null || place.Place is null || meal.Ingredients.SequenceEqual(ingredients))
+            else
             {
-                unchanged++;
-                continue;
+                // Lists from before dishes were marked: a restaurant's dish is ours, and so is an everyday dish with exactly our
+                // ingredients. Any other everyday meal of that name is someone's own.
+                if (!meal.Listed && (place.Place is not null || meal.Ingredients.SequenceEqual(ingredients))) meal.Listed = true;
+                if (!meal.Listed || meal.EditedBy is not null
+                    || (meal.Name == dish.Name && meal.EnglishName == dish.En && meal.Ingredients.SequenceEqual(ingredients)))
+                {
+                    unchanged++;
+                    continue;
+                }
+                updated++;
             }
-            else updated++;
-            meal.Fill(dish.Name, place.Place, ingredients);
+            meal.Fill(dish.Name, dish.En, place.Place, ingredients);
         }
         await db.SaveChangesAsync(ct);
         return new(added, updated, unchanged);
     }
+
+    private static bool Same(string a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Adds the file's foods to the shared food list, so the dishes can use them and anyone can log them.</summary>
     private async Task SaveFoodsAsync(List<MadeFood> foods, CancellationToken ct)

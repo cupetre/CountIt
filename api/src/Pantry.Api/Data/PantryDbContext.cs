@@ -153,6 +153,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
         {
             e.Property(m => m.Name).HasMaxLength(100);
             e.Property(m => m.Place).HasMaxLength(100);
+            e.Property(m => m.EnglishName).HasMaxLength(100);
             e.Property(m => m.Ingredients).HasColumnType("jsonb").HasConversion(
                 items => System.Text.Json.JsonSerializer.Serialize(items, System.Text.Json.JsonSerializerOptions.Web),
                 json => System.Text.Json.JsonSerializer.Deserialize<List<MealIngredient>>(json, System.Text.Json.JsonSerializerOptions.Web)!,
