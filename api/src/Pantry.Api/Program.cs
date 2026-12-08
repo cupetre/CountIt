@@ -18,7 +18,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IClock, LjubljanaClock>();
-builder.Services.AddDbContext<PantryDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
+// No Kerberos here. Without this, the database driver looks for the Kerberos library on every start and logs that it's missing.
+builder.Services.AddDbContext<PantryDbContext>(o => o.UseNpgsql(
+    new Npgsql.NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Db")) { GssEncryptionMode = Npgsql.GssEncryptionMode.Disable }
+        .ConnectionString));
 builder.AddPantryAuth();
 builder.AddProducts();
 builder.AddReceipts();
