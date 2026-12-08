@@ -6,6 +6,7 @@ using Microsoft.OpenApi;
 using Pantry.Api.Auth;
 using Pantry.Api.Common;
 using Pantry.Api.Data;
+using Pantry.Api.Feedback;
 using Pantry.Api.Inventory;
 using Pantry.Api.Products;
 using Pantry.Api.Receipts;
@@ -90,6 +91,7 @@ app.MapRecipes();
 app.MapNutrition();
 app.MapFoodLog();
 app.MapStats();
+app.MapFeedback();
 
 app.Run();
 

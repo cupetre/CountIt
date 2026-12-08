@@ -41,6 +41,11 @@ export const routes: Routes = [
       { path: 'progress', loadComponent: () => import('./features/progress/progress.page').then((m) => m.ProgressPage) },
       { path: 'more/settings', loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage) },
       { path: 'more/invites', loadComponent: () => import('./features/more/invites.page').then((m) => m.InvitesPage) },
+      { path: 'more/feedback', loadComponent: () => import('./features/more/feedback.page').then((m) => m.FeedbackPage) },
+      {
+        path: 'more/feedback/inbox',
+        loadComponent: () => import('./features/more/feedback-inbox.page').then((m) => m.FeedbackInboxPage),
+      },
       { path: 'more', loadComponent: () => import('./features/more/more.page').then((m) => m.MorePage) },
     ],
   },

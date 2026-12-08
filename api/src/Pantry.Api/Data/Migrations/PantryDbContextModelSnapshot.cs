@@ -250,6 +250,43 @@ namespace Pantry.Api.Data.Migrations
                     b.ToTable("ClaudeUsage", (string)null);
                 });
 
+            modelBuilder.Entity("Pantry.Api.Feedback.FeedbackNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Done")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Page")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SentAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Feedback", (string)null);
+                });
+
             modelBuilder.Entity("Pantry.Api.Inventory.ConsumptionEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -934,6 +971,15 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Pantry.Api.Claude.ClaudeUsage", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Feedback.FeedbackNote", b =>
                 {
                     b.HasOne("Pantry.Api.Auth.AppUser", null)
                         .WithMany()

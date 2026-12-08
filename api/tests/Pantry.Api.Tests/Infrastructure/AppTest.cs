@@ -63,6 +63,9 @@ public abstract class AppTest : IAsyncLifetime
         return client;
     }
 
+    /// <summary>A client that isn't signed in.</summary>
+    protected HttpClient CreateClient() => _factory.CreateClient();
+
     /// <summary>From here on, the helpers act as this person.</summary>
     protected void ActAs(HttpClient client) => Client = client;
 

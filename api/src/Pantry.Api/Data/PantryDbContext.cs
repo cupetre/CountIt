@@ -28,6 +28,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
     public DbSet<MealTemplate> MealTemplates => Set<MealTemplate>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<Pantry.Api.Feedback.FeedbackNote> Feedback => Set<Pantry.Api.Feedback.FeedbackNote>();
     public DbSet<Claude.ClaudeUsage> ClaudeUsage => Set<Claude.ClaudeUsage>();
 
     // The database folds accents the way TextNormalizer does, because TextNormalizer makes the list.
@@ -138,6 +139,14 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
                     (a, b) => a!.SequenceEqual(b!), l => l.Count, l => l.ToList()));
         });
         builder.Entity<Invite>().HasKey(i => i.Email);
+        builder.Entity<Pantry.Api.Feedback.FeedbackNote>(e =>
+        {
+            e.ToTable("Feedback");
+            e.Property(f => f.Text).HasMaxLength(Pantry.Api.Feedback.FeedbackEndpoints.MaxLength);
+            e.Property(f => f.Page).HasMaxLength(200);
+            e.HasIndex(f => f.SentAt);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(f => f.UserId);
+        });
         builder.Entity<Claude.ClaudeUsage>(e =>
         {
             e.ToTable("ClaudeUsage");
