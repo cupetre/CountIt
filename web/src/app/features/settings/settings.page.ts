@@ -6,10 +6,8 @@ import { RouterLink } from '@angular/router';
 import { Api, errorText, isoDate, ProfileRequest } from '../../core/api/api';
 import { IconComponent } from '../../shell/icon.component';
 
-type Day = ProfileRequest['trainingDays'][number];
-const DAYS: [Day, string][] = [
-  ['Monday', 'Mon'], ['Tuesday', 'Tue'], ['Wednesday', 'Wed'], ['Thursday', 'Thu'], ['Friday', 'Fri'], ['Saturday', 'Sat'], ['Sunday', 'Sun'],
-];
+type Gym = ProfileRequest['gymFrequency'];
+const GYM: [Gym, string][] = [['LessThan3', 'Less than 3 days a week'], ['About3', 'About 3 days'], ['FiveOrMore', '5 days or more']];
 
 @Component({
   selector: 'app-settings-page',
@@ -52,12 +50,13 @@ const DAYS: [Day, string][] = [
         </div>
       </fieldset>
       <fieldset>
-        <legend>Training days</legend>
+        <legend>How often do you go to the gym?</legend>
         <div class="choices">
-          @for (d of days; track d[0]) {
-            <button type="button" [attr.aria-pressed]="p.trainingDays.includes(d[0])" (click)="toggle(d[0])">{{ d[1] }}</button>
+          @for (g of gym; track g[0]) {
+            <button type="button" [attr.aria-pressed]="p.gymFrequency === g[0]" (click)="p.gymFrequency = g[0]">{{ g[1] }}</button>
           }
         </div>
+        <p class="muted hint">Tap "I went to the gym" on the Today page on the days you train.</p>
       </fieldset>
       <button mat-flat-button [disabled]="busy() || !p.birthDate || !p.heightCm">Save profile</button>
       @if (saved()) {
@@ -75,13 +74,14 @@ const DAYS: [Day, string][] = [
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.75rem; }
     .row input { width: 100%; }
     .disclaimer { margin-top: 2rem; font-size: 0.875rem; }
+    .hint { margin: 0.5rem 0 0; font-size: 0.875rem; }
   `,
 })
 export class SettingsPage {
   private readonly api = inject(Api);
   protected readonly sexes = ['Male', 'Female'] as const;
-  protected readonly days = DAYS;
-  protected p: ProfileRequest = { sex: 'Male', birthDate: '', heightCm: null!, activity: 'Moderate', goal: 'Maintain', trainingDays: [] };
+  protected readonly gym = GYM;
+  protected p: ProfileRequest = { sex: 'Male', birthDate: '', heightCm: null!, activity: 'Moderate', goal: 'Maintain', gymFrequency: 'About3' };
   protected weightKg: number | null = null;
   /** The form appears once the saved profile is in, so it can't overwrite it with blanks. */
   protected readonly ready = signal(false);
@@ -102,12 +102,6 @@ export class SettingsPage {
         else this.error.set(errorText(e));
       },
     );
-  }
-
-  protected toggle(day: Day): void {
-    this.p.trainingDays = this.p.trainingDays.includes(day)
-      ? this.p.trainingDays.filter((d) => d !== day)
-      : DAYS.map((d) => d[0]).filter((d) => d === day || this.p.trainingDays.includes(d));
   }
 
   protected async save(): Promise<void> {

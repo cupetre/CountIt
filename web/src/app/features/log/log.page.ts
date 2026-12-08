@@ -22,7 +22,10 @@ import { QuickLogComponent } from './quick-log.component';
     @if (day(); as d) {
       @if (d.target; as t) {
         <section class="totals">
-          <p class="muted">{{ d.isTrainingDay ? 'Training day' : 'Rest day' }}</p>
+          <label class="gym">
+            <input type="checkbox" [checked]="d.isTrainingDay" (change)="markGym(!d.isTrainingDay)" />
+            Went to the gym
+          </label>
           <app-macro-bar label="Protein" [eaten]="d.eaten.proteinG" [target]="t.proteinG" />
           <app-macro-bar label="Calories" [eaten]="d.eaten.kcal" [target]="t.kcal" unit="kcal" />
           <p class="muted small">Carbs {{ round(d.eaten.carbsG) }} / {{ t.carbsG }} g · Fat {{ round(d.eaten.fatG) }} / {{ t.fatG }} g</p>
@@ -75,6 +78,8 @@ import { QuickLogComponent } from './quick-log.component';
     .totals { display: grid; gap: 0.875rem; margin-top: 0.75rem; padding: 1rem; border-radius: 1rem; background: var(--mat-sys-surface-container); }
     .totals p { margin: 0; }
     .small { font-size: 0.875rem; }
+    .gym { display: flex; align-items: center; gap: 0.5rem; color: var(--mat-sys-on-surface-variant); }
+    .gym input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--mat-sys-primary); }
     ul { list-style: none; margin: 0; padding: 0; }
     li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0;
          border-top: 1px solid var(--mat-sys-outline-variant); }
@@ -119,6 +124,15 @@ export class LogPage {
     d.setDate(d.getDate() + days);
     this.date.set(isoDate(d));
     void this.load();
+  }
+
+  protected async markGym(trained: boolean): Promise<void> {
+    try {
+      await this.api.markTraining(this.date(), trained);
+      await this.load();
+    } catch (err) {
+      this.error.set(errorText(err));
+    }
   }
 
   protected async remove(e: FoodEntry): Promise<void> {

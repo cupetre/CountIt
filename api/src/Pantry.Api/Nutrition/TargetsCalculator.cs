@@ -20,10 +20,8 @@ public static class TargetsCalculator
         // give the same amount back, so the week adds up to seven average days.
         var protein = Round(weightKg * (p.Goal == Goal.Cut ? 2.2m : 1.8m));
         var fat = Round(Math.Max(0.8m * weightKg, average * 0.25m / 9));
-        var training = p.TrainingDays.Distinct().Count();
-        var (trainingKcal, restKcal) = training is 0 or 7
-            ? (average, average)
-            : (average + 150, Round(average - 150m * training / (7 - training)));
+        var training = p.GymFrequency.DaysPerWeek();
+        var (trainingKcal, restKcal) = (average + 150, Round(average - 150m * training / (7 - training)));
 
         MacroTargets Day(int kcal) => new(kcal, protein, Round((kcal - 4m * protein - 9m * fat) / 4), fat);
         return new(Day(trainingKcal), Day(restKcal));

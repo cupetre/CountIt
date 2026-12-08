@@ -134,7 +134,7 @@ public static class RecipeEndpoints
     {
         if (WebAddress(request.Url) is not { } url) return Unreadable("That isn't a web link. It should start with https://.");
         if (VideoSites.Any(s => url.Host == s || url.Host.EndsWith("." + s)))
-            return Unreadable("Video apps don't share their recipes by link. Copy the caption and paste it as text, or upload a screenshot.");
+            return Unreadable("Video apps don't share their recipes by link. Upload a screenshot of the recipe instead, or type it in.");
         try
         {
             // Recipe sites publish their recipes as data, which is free and exact. Other pages go to Claude as text.

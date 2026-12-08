@@ -24,6 +24,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<TargetsSet> TargetsSets => Set<TargetsSet>();
+    public DbSet<TrainingDay> TrainingDays => Set<TrainingDay>();
     public DbSet<BodyMetric> BodyMetrics => Set<BodyMetric>();
     public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
     public DbSet<MealTemplate> MealTemplates => Set<MealTemplate>();
@@ -102,11 +103,11 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
         {
             e.HasKey(p => p.UserId);
             e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId);
-            e.Property(p => p.TrainingDays).HasConversion(
-                days => string.Join(',', days),
-                text => text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<DayOfWeek>).ToList(),
-                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<DayOfWeek>>(
-                    (a, b) => a!.SequenceEqual(b!), d => d.Aggregate(0, (h, x) => h * 7 + (int)x), d => d.ToList()));
+        });
+        builder.Entity<TrainingDay>(e =>
+        {
+            e.HasKey(t => new { t.UserId, t.LocalDate });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId);
         });
         builder.Entity<TargetsSet>(e =>
         {

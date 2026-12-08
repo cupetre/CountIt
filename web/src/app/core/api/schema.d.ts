@@ -1227,7 +1227,33 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch: {
@@ -1742,6 +1768,54 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/days/{date}/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrainingRequest"];
                 };
             };
             responses: {
@@ -2393,8 +2467,6 @@ export interface components {
         };
         /** @enum {unknown} */
         ConsumptionKind: "Eaten" | "Cooked" | "Wasted";
-        /** @enum {unknown} */
-        DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
         DaySummary: {
             /** Format: date */
             date: string;
@@ -2453,6 +2525,8 @@ export interface components {
         };
         /** @enum {unknown} */
         Goal: "Cut" | "Maintain" | "LeanBulk";
+        /** @enum {unknown} */
+        GymFrequency: "LessThan3" | "About3" | "FiveOrMore";
         HealthResponse: {
             status: string;
         };
@@ -2655,7 +2729,7 @@ export interface components {
             heightCm: number;
             activity: components["schemas"]["ActivityLevel"];
             goal: components["schemas"]["Goal"];
-            trainingDays: components["schemas"]["DayOfWeek"][];
+            gymFrequency: components["schemas"]["GymFrequency"];
         };
         ProfileResponse: {
             sex: components["schemas"]["Sex"];
@@ -2665,7 +2739,7 @@ export interface components {
             heightCm: number;
             activity: components["schemas"]["ActivityLevel"];
             goal: components["schemas"]["Goal"];
-            trainingDays: components["schemas"]["DayOfWeek"][];
+            gymFrequency: components["schemas"]["GymFrequency"];
             /** Format: double */
             latestWeightKg: null | number;
         };
@@ -2846,6 +2920,9 @@ export interface components {
             /** Format: date */
             date: string;
             mealType: components["schemas"]["MealType"];
+        };
+        TrainingRequest: {
+            trained: boolean;
         };
         TwoFactorRequest: {
             enable?: null | boolean;

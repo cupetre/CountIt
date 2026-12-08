@@ -19,7 +19,7 @@ const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boo
     @if (!id()) {
       <section>
         <label class="field">
-          Paste a link, a TikTok caption or any recipe text
+          Paste a link or any recipe text
           <textarea name="source" rows="3" [(ngModel)]="source"></textarea>
         </label>
         <div class="actions">

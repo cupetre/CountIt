@@ -111,6 +111,7 @@ export class Api {
   }
 
   day = (date: string) => this.send(this.http.get<DaySummary>(`/api/days/${date}`));
+  markTraining = (date: string, trained: boolean) => this.send(this.http.put(`/api/days/${date}/training`, { trained }));
   logFood = (date: string, mealType: MealType, items: LogItem[]) =>
     this.send(this.http.post('/api/food-log', { date, mealType, items }));
   previewFood = (text: string) => this.send(this.http.post<PreviewItem[]>('/api/food-log/preview', { text }));

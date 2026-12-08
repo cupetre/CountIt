@@ -808,15 +808,15 @@ namespace Pantry.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("GymFrequency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<decimal>("HeightCm")
                         .HasPrecision(10, 1)
                         .HasColumnType("numeric(10,1)");
 
                     b.Property<string>("Sex")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("TrainingDays")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -881,6 +881,19 @@ namespace Pantry.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("TargetsSets");
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.TrainingDay", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("UserId", "LocalDate");
+
+                    b.ToTable("TrainingDays");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -1095,6 +1108,15 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Pantry.Api.Tracking.TargetsSet", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.TrainingDay", b =>
                 {
                     b.HasOne("Pantry.Api.Auth.AppUser", null)
                         .WithMany()

@@ -18,11 +18,19 @@ const DISMISSED = 'pantry.weighPromptDismissed';
       <div>
         <h1>Today</h1>
         @if (day(); as d) {
-          <p class="muted">{{ d.isTrainingDay ? 'Training day' : 'Rest day' }}</p>
+          <p class="muted">{{ d.isTrainingDay ? 'Gym day: a little more to eat' : 'Rest day' }}</p>
         }
       </div>
       <a routerLink="/more" aria-label="More"><app-icon name="more" /></a>
     </header>
+    @if (day(); as d) {
+      <button type="button" class="gym" [attr.aria-pressed]="d.isTrainingDay" [disabled]="marking()" (click)="markGym(!d.isTrainingDay)">
+        @if (d.isTrainingDay) {
+          <app-icon name="check" />
+        }
+        I went to the gym
+      </button>
+    }
 
     @if (day(); as d) {
       @if (d.target; as t) {
@@ -73,6 +81,11 @@ const DISMISSED = 'pantry.weighPromptDismissed';
     header { display: flex; justify-content: space-between; align-items: start; }
     header a { padding: 0.25rem; color: inherit; }
     h1 { margin: 0; }
+    .gym { display: inline-flex; align-items: center; gap: 0.375rem; margin-top: 0.75rem; padding: 0.5rem 1rem;
+           border: 1px solid var(--mat-sys-outline); border-radius: 999px; background: none; color: inherit; font: inherit;
+           font-weight: 600; cursor: pointer; }
+    .gym[aria-pressed='true'] { border-color: transparent; background: var(--mat-sys-primary-container);
+                                color: var(--mat-sys-on-primary-container); }
     .targets { display: grid; gap: 1rem; margin-top: 1rem; padding: 1rem; border-radius: 1rem; background: var(--mat-sys-surface-container); }
     .targets p { margin: 0; }
     .small { font-size: 0.875rem; }
@@ -89,6 +102,7 @@ export class TodayPage {
   protected readonly day = signal<DaySummary | null>(null);
   protected readonly items = signal<InventoryItem[] | null>(null);
   protected readonly askWeight = signal(false);
+  protected readonly marking = signal(false);
   protected readonly weight = signal<number | null>(null);
   protected readonly error = signal('');
 
@@ -109,6 +123,18 @@ export class TodayPage {
       this.items.set(items);
     } catch (e) {
       this.error.set(errorText(e));
+    }
+  }
+
+  protected async markGym(trained: boolean): Promise<void> {
+    this.marking.set(true);
+    try {
+      await this.api.markTraining(this.today, trained);
+      await this.load(); // a gym day has bigger targets
+    } catch (e) {
+      this.error.set(errorText(e));
+    } finally {
+      this.marking.set(false);
     }
   }
 

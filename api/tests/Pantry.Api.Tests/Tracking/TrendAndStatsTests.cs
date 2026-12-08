@@ -57,7 +57,7 @@ public class StatsTests : AppTest
     {
         (await Client.PutAsJsonAsync("/api/profile", new
         {
-            sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Maintain", trainingDays = Array.Empty<string>(),
+            sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Maintain", gymFrequency = "About3",
         })).EnsureSuccessStatusCode();
         (await Client.PostAsJsonAsync("/api/body-metrics", new { date = "2026-12-01", weightKg = 80 })).EnsureSuccessStatusCode(); // 144 g protein
 
@@ -84,7 +84,7 @@ public class SuggestionEndpointTests : AppTest
     {
         (await Client.PutAsJsonAsync("/api/profile", new
         {
-            sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Cut", trainingDays = new[] { "Monday" },
+            sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Cut", gymFrequency = "LessThan3",
         })).EnsureSuccessStatusCode();
         // Weigh in every day for two weeks, losing only 0.1 kg a week.
         for (var day = 0; day < 14; day++)

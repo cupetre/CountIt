@@ -5,11 +5,13 @@ using Pantry.Api.Data;
 
 namespace Pantry.Api.Tracking;
 
-public record ProfileRequest(Sex Sex, DateOnly BirthDate, decimal HeightCm, ActivityLevel Activity, Goal Goal, List<DayOfWeek> TrainingDays);
+public record ProfileRequest(Sex Sex, DateOnly BirthDate, decimal HeightCm, ActivityLevel Activity, Goal Goal, GymFrequency GymFrequency);
 
 public record ProfileResponse(
-    Sex Sex, DateOnly BirthDate, decimal HeightCm, ActivityLevel Activity, Goal Goal, List<DayOfWeek> TrainingDays,
+    Sex Sex, DateOnly BirthDate, decimal HeightCm, ActivityLevel Activity, Goal Goal, GymFrequency GymFrequency,
     decimal? LatestWeightKg);
+
+public record TrainingRequest(bool Trained);
 
 public record BodyMetricRequest(DateOnly Date, decimal WeightKg);
 public record BodyMetricResponse(DateOnly Date, decimal WeightKg);
@@ -25,7 +27,7 @@ public static class NutritionEndpoints
 
         group.MapGet("/profile", async Task<Results<Ok<ProfileResponse>, NotFound>> (CurrentUser user, PantryDbContext db, CancellationToken ct) =>
             await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == user.Id, ct) is { } p
-                ? TypedResults.Ok(new ProfileResponse(p.Sex, p.BirthDate, p.HeightCm, p.Activity, p.Goal, p.TrainingDays,
+                ? TypedResults.Ok(new ProfileResponse(p.Sex, p.BirthDate, p.HeightCm, p.Activity, p.Goal, p.GymFrequency,
                     await LatestWeightAsync(db, user.Id, ct)))
                 : TypedResults.NotFound());
 
@@ -41,9 +43,29 @@ public static class NutritionEndpoints
             var profile = await db.Profiles.SingleOrDefaultAsync(p => p.UserId == user.Id, ct)
                           ?? db.Profiles.Add(new Profile { UserId = user.Id }).Entity;
             (profile.Sex, profile.BirthDate, profile.HeightCm) = (request.Sex, request.BirthDate, request.HeightCm);
-            (profile.Activity, profile.Goal, profile.TrainingDays) = (request.Activity, request.Goal, request.TrainingDays.Distinct().ToList());
+            (profile.Activity, profile.Goal, profile.GymFrequency) = (request.Activity, request.Goal, request.GymFrequency);
             await db.SaveChangesAsync(ct);
             await RecalculateAsync(db, user.Id, clock.Today, onlyIfNone: false, ct);
+            return TypedResults.NoContent();
+        });
+
+        // "I went to the gym" for a day. Marking it again changes nothing; false takes it back.
+        group.MapPut("/days/{date}/training", async Task<Results<NoContent, ValidationProblem>> (
+            DateOnly date, TrainingRequest request, CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
+        {
+            if (date > clock.Today)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["date"] = ["That day hasn't happened yet."] });
+            var marked = await db.TrainingDays.SingleOrDefaultAsync(t => t.UserId == user.Id && t.LocalDate == date, ct);
+            if (request.Trained && marked is null) db.TrainingDays.Add(new TrainingDay { UserId = user.Id, LocalDate = date });
+            if (!request.Trained && marked is not null) db.TrainingDays.Remove(marked);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException) when (request.Trained)
+            {
+                // Two taps at once: the other one already marked it.
+            }
             return TypedResults.NoContent();
         });
 
@@ -97,10 +119,9 @@ public static class NutritionEndpoints
 
     public static async Task<DayTargetsResponse> TargetsForAsync(PantryDbContext db, Guid userId, DateOnly date, CancellationToken ct)
     {
-        var days = await db.Profiles.Where(p => p.UserId == userId).Select(p => p.TrainingDays).SingleOrDefaultAsync(ct) ?? [];
+        var training = await db.TrainingDays.AnyAsync(t => t.UserId == userId && t.LocalDate == date, ct);
         var set = await db.TargetsSets.AsNoTracking().Where(t => t.UserId == userId && t.ValidFrom <= date)
             .OrderByDescending(t => t.ValidFrom).FirstOrDefaultAsync(ct);
-        var training = days.Contains(date.DayOfWeek);
         return new(date, training, set is null ? null : training ? set.TrainingDay : set.RestDay, set?.Source);
     }
 

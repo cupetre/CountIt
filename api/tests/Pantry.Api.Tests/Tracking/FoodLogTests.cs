@@ -114,8 +114,8 @@ public class FoodLogTests : AppTest
     {
         await SetUpTargets();
         await Log(new { items = new[] { new { productId = await ProductId("Banana"), quantity = 2, unit = "Pcs" } } });
-        var day = await Day(); // Wednesday is a rest day: 2598 kcal. Two 118 g bananas at 89 kcal per 100 g = 210 kcal.
-        Assert.Equal((false, 2598, 210m, 2388m), (day.IsTrainingDay, day.Target!.Kcal, decimal.Round(day.Eaten.Kcal), decimal.Round(day.Remaining!.Kcal)));
+        var day = await Day(); // Not marked as a gym day, so a rest day: 2686 kcal. Two 118 g bananas at 89 kcal per 100 g = 210 kcal.
+        Assert.Equal((false, 2686, 210m, 2476m), (day.IsTrainingDay, day.Target!.Kcal, decimal.Round(day.Eaten.Kcal), decimal.Round(day.Remaining!.Kcal)));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class FoodLogTests : AppTest
         (await Client.PutAsJsonAsync("/api/profile", new
         {
             sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Maintain",
-            trainingDays = new[] { "Monday", "Tuesday", "Thursday", "Friday" },
+            gymFrequency = "About3",
         })).EnsureSuccessStatusCode();
         (await Client.PostAsJsonAsync("/api/body-metrics", new { date = Today, weightKg = 80 })).EnsureSuccessStatusCode();
     }

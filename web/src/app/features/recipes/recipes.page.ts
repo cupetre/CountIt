@@ -25,7 +25,7 @@ import { formatMacros } from '../../core/format';
             </a>
           </li>
         } @empty {
-          <li>No recipes yet. Add one from a link, a TikTok caption or a screenshot, or type it in.</li>
+          <li>No recipes yet. Add one from a link or a screenshot, or type it in.</li>
         }
       </ul>
     }

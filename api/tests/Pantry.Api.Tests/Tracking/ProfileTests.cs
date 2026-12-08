@@ -11,8 +11,11 @@ public class ProfileTests : AppTest
     private static readonly object Me = new
     {
         sex = "Male", birthDate = "2001-12-02", heightCm = 180, activity = "Moderate", goal = "Maintain",
-        trainingDays = new[] { "Monday", "Tuesday", "Thursday", "Friday" },
+        gymFrequency = "About3",
     };
+
+    private Task<HttpResponseMessage> Trained(string date, bool trained = true) =>
+        Client.PutAsJsonAsync($"/api/days/{date}/training", new { trained });
 
     private Task<HttpResponseMessage> Weigh(decimal weightKg, string? date = null) =>
         Client.PostAsJsonAsync("/api/body-metrics", new { date = date ?? "2026-12-02", weightKg });
@@ -24,10 +27,41 @@ public class ProfileTests : AppTest
         Assert.Null((await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-02")).Target);
 
         (await Weigh(80)).EnsureSuccessStatusCode();
-        var wednesday = await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-02");
-        Assert.Equal((false, 2598), (wednesday.IsTrainingDay, wednesday.Target!.Kcal));
-        var thursday = await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-03");
-        Assert.Equal((true, 2948), (thursday.IsTrainingDay, thursday.Target!.Kcal));
+        var today = await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-02");
+        Assert.Equal((false, 2686), (today.IsTrainingDay, today.Target!.Kcal));
+    }
+
+    [Fact]
+    public async Task Marking_a_gym_day_gives_it_the_training_targets_and_can_be_taken_back()
+    {
+        (await Client.PutAsJsonAsync("/api/profile", Me)).EnsureSuccessStatusCode();
+        (await Weigh(80)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Trained("2026-12-02")).StatusCode);
+        (await Trained("2026-12-02")).EnsureSuccessStatusCode(); // twice is the same as once
+        var today = await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-02");
+        Assert.Equal((true, 2948), (today.IsTrainingDay, today.Target!.Kcal));
+        Assert.False((await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-01")).IsTrainingDay);
+
+        (await Trained("2026-12-02", false)).EnsureSuccessStatusCode();
+        Assert.False((await GetAsync<DayTargetsResponse>("/api/targets?date=2026-12-02")).IsTrainingDay);
+    }
+
+    [Fact]
+    public async Task A_past_day_can_be_marked_but_not_a_future_one()
+    {
+        (await Trained("2026-11-30")).EnsureSuccessStatusCode();
+        Assert.True((await GetAsync<DayTargetsResponse>("/api/targets?date=2026-11-30")).IsTrainingDay);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Trained("2026-12-03")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Gym_days_are_your_own()
+    {
+        (await Trained("2026-12-02")).EnsureSuccessStatusCode();
+        var ana = await InviteAsync("ana@example.com");
+        var theirs = await ana.GetFromJsonAsync<DayTargetsResponse>("/api/targets?date=2026-12-02", Json);
+        Assert.False(theirs!.IsTrainingDay);
     }
 
     [Fact]
@@ -35,7 +69,7 @@ public class ProfileTests : AppTest
     {
         (await Client.PutAsJsonAsync("/api/profile", Me)).EnsureSuccessStatusCode();
         var profile = await GetAsync<ProfileResponse>("/api/profile");
-        Assert.Equal((Goal.Maintain, 4), (profile.Goal, profile.TrainingDays.Count));
+        Assert.Equal((Goal.Maintain, GymFrequency.About3), (profile.Goal, profile.GymFrequency));
     }
 
     [Fact]
@@ -62,8 +96,8 @@ public class ProfileTests : AppTest
     }
 
     [Theory]
-    [InlineData("""{"sex":"Male","birthDate":"2001-12-02","heightCm":20,"activity":"Moderate","goal":"Cut","trainingDays":[]}""")]
-    [InlineData("""{"sex":"Male","birthDate":"2025-12-02","heightCm":180,"activity":"Moderate","goal":"Cut","trainingDays":[]}""")]
+    [InlineData("""{"sex":"Male","birthDate":"2001-12-02","heightCm":20,"activity":"Moderate","goal":"Cut","gymFrequency":"About3"}""")]
+    [InlineData("""{"sex":"Male","birthDate":"2025-12-02","heightCm":180,"activity":"Moderate","goal":"Cut","gymFrequency":"About3"}""")]
     public async Task Impossible_profile_is_explained(string json) =>
         Assert.Equal(HttpStatusCode.BadRequest, (await Client.PutAsync("/api/profile",
             new StringContent(json, System.Text.Encoding.UTF8, "application/json"))).StatusCode);

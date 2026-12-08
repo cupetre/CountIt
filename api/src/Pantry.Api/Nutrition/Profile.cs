@@ -6,6 +6,18 @@ public enum ActivityLevel { Sedentary, Light, Moderate, Very, Extra }
 
 public enum Goal { Cut, Maintain, LeanBulk }
 
+/// <summary>How many days a week you train, roughly. Which days is up to you: you mark them as they happen.</summary>
+public enum GymFrequency { LessThan3, About3, FiveOrMore }
+
+public static class GymFrequencies
+{
+    /// <summary>The days a week the targets are spread over.</summary>
+    public static int DaysPerWeek(this GymFrequency f) => f switch
+    {
+        GymFrequency.LessThan3 => 2, GymFrequency.About3 => 3, _ => 5,
+    };
+}
+
 public class Profile
 {
     public Guid UserId { get; init; }
@@ -14,7 +26,14 @@ public class Profile
     public decimal HeightCm { get; set; }
     public ActivityLevel Activity { get; set; }
     public Goal Goal { get; set; }
-    public List<DayOfWeek> TrainingDays { get; set; } = [];
+    public GymFrequency GymFrequency { get; set; } = GymFrequency.About3;
+}
+
+/// <summary>A day you went to the gym. That day gets the training-day targets, every other day the rest-day ones.</summary>
+public class TrainingDay
+{
+    public Guid UserId { get; init; }
+    public DateOnly LocalDate { get; init; }
 }
 
 public enum TargetsSource { Calculated, AutoAdjusted, Manual }

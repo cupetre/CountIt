@@ -18,11 +18,27 @@ async function open(summary: object) {
 }
 
 describe('TodayPage', () => {
-  it('today shows rest day targets on non-training weekday', async () => {
+  it('shows rest day targets until you say you went to the gym', async () => {
     const { el } = await open(day());
     expect(el.textContent).toContain('Rest day');
     expect(el.textContent).toContain('70 / 144 g');
     expect(el.textContent).toContain('1200 / 2598 kcal');
+  });
+
+  it('marking a gym day saves it and loads the training targets', async () => {
+    const { el, find, http, settle } = await open(day());
+    const gym = find('button', 'I went to the gym');
+    expect(gym.getAttribute('aria-pressed')).toBe('false');
+    gym.click();
+    const req = http.expectOne((r) => r.method === 'PUT' && /^\/api\/days\/\d{4}-\d\d-\d\d\/training$/.test(r.url));
+    expect(req.request.body).toEqual({ trained: true });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    http.match((r) => r.url.startsWith('/api/days/')).forEach((r) => r.flush(day({ isTrainingDay: true })));
+    http.match('/api/inventory/use-soon').forEach((r) => r.flush([]));
+    await settle();
+    expect(el.textContent).toContain('Gym day');
+    expect(find('button', 'I went to the gym').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('asks for a profile when there are no targets yet', async () => {
