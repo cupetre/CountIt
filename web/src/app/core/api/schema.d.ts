@@ -1789,6 +1789,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/days/{date}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DayTargetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body-metrics": {
         parameters: {
             query?: never;
@@ -2988,6 +3055,13 @@ export interface components {
             eaten: components["schemas"]["MacroTotals"];
             remaining: null | components["schemas"]["MacroTotals"];
             entries: components["schemas"]["FoodEntryResponse"][];
+            targetChangedForDay: boolean;
+        };
+        DayTargetRequest: {
+            /** Format: int32 */
+            kcal: number;
+            /** Format: int32 */
+            proteinG: number;
         };
         DayTargetsResponse: {
             /** Format: date */
@@ -2995,6 +3069,7 @@ export interface components {
             isTrainingDay: boolean;
             target: null | components["schemas"]["MacroTargets"];
             source: null | components["schemas"]["TargetsSource"];
+            changedForDay: boolean;
         };
         EditEntryRequest: {
             /** Format: double */

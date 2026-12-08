@@ -8,12 +8,13 @@ import { IconComponent } from '../../shell/icon.component';
 import { MacroBarComponent } from '../../shell/macro-bar.component';
 import { Eaten, ItemListComponent } from '../inventory/item-list.component';
 import { FavoritesComponent } from '../log/favorites.component';
+import { DayTargetComponent } from './day-target.component';
 
 const DISMISSED = 'pantry.weighPromptDismissed';
 
 @Component({
   selector: 'app-today-page',
-  imports: [FavoritesComponent, FormsModule, IconComponent, ItemListComponent, MacroBarComponent, MatButtonModule, RouterLink],
+  imports: [DayTargetComponent, FavoritesComponent, FormsModule, IconComponent, ItemListComponent, MacroBarComponent, MatButtonModule, RouterLink],
   template: `
     <header>
       <div>
@@ -41,12 +42,14 @@ const DISMISSED = 'pantry.weighPromptDismissed';
           @if (d.eaten.incomplete) {
             <p class="muted small">At least this much. Some foods have no nutrition yet.</p>
           }
+          <app-day-target [day]="d" (changed)="load()" />
           <p class="links"><a routerLink="/log">See today's meals</a> · <a routerLink="/progress">Progress</a></p>
         </section>
       } @else {
         <section class="targets">
           <p>Set up your profile to get daily calorie and protein targets.</p>
           <a mat-stroked-button routerLink="/more/settings">Set up your profile</a>
+          <app-day-target [day]="d" (changed)="load()" />
         </section>
       }
     }

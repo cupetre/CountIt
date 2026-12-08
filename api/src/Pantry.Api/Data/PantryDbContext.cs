@@ -24,6 +24,7 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<TargetsSet> TargetsSets => Set<TargetsSet>();
     public DbSet<TrainingDay> TrainingDays => Set<TrainingDay>();
+    public DbSet<DayTarget> DayTargets => Set<DayTarget>();
     public DbSet<BodyMetric> BodyMetrics => Set<BodyMetric>();
     public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
     public DbSet<MealTemplate> MealTemplates => Set<MealTemplate>();
@@ -100,6 +101,11 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId);
         });
         builder.Entity<TrainingDay>(e =>
+        {
+            e.HasKey(t => new { t.UserId, t.LocalDate });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId);
+        });
+        builder.Entity<DayTarget>(e =>
         {
             e.HasKey(t => new { t.UserId, t.LocalDate });
             e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId);

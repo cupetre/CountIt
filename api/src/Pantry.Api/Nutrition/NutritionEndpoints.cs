@@ -15,7 +15,9 @@ public record TrainingRequest(bool Trained);
 
 public record BodyMetricRequest(DateOnly Date, decimal WeightKg);
 public record BodyMetricResponse(DateOnly Date, decimal WeightKg);
-public record DayTargetsResponse(DateOnly Date, bool IsTrainingDay, MacroTargets? Target, TargetsSource? Source);
+/// <summary>ChangedForDay: calories and protein were changed for this day only.</summary>
+public record DayTargetsResponse(DateOnly Date, bool IsTrainingDay, MacroTargets? Target, TargetsSource? Source, bool ChangedForDay);
+public record DayTargetRequest(int Kcal, int ProteinG);
 public record TargetsRequest(MacroTargets TrainingDay, MacroTargets RestDay);
 public record SuggestionResponse(int KcalDelta, string Reason, decimal WeeklyChangeKg);
 
@@ -69,7 +71,31 @@ public static class NutritionEndpoints
             return TypedResults.NoContent();
         });
 
-        group.MapPost("/body-metrics", async Task<Results<NoContent, ValidationProblem>> (
+        // Calories and protein for one day only. The gym button doesn't change them back.
+        group.MapPut("/days/{date}/target", async Task<Results<NoContent, ValidationProblem>> (
+            DateOnly date, DayTargetRequest request, CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
+        {
+            if (date > clock.Today)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["date"] = ["That day hasn't happened yet."] });
+            if (request.Kcal is < 800 or > 8000)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["kcal"] = ["Pick between 800 and 8000 kcal."] });
+            if (request.ProteinG is < 0 or > 500 || request.ProteinG * 4 > request.Kcal)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    { ["proteinG"] = ["Pick a protein amount that fits in the calories, up to 500 g."] });
+            var target = await db.DayTargets.SingleOrDefaultAsync(t => t.UserId == user.Id && t.LocalDate == date, ct)
+                         ?? db.DayTargets.Add(new DayTarget { UserId = user.Id, LocalDate = date }).Entity;
+            (target.Kcal, target.ProteinG) = (request.Kcal, request.ProteinG);
+            await db.SaveChangesAsync(ct);
+            return TypedResults.NoContent();
+        });
+
+        group.MapDelete("/days/{date}/target", async (DateOnly date, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
+        {
+            await db.DayTargets.Where(t => t.UserId == user.Id && t.LocalDate == date).ExecuteDeleteAsync(ct);
+            return TypedResults.NoContent();
+        });
+
+        group.MapPost("/body-metrics",async Task<Results<NoContent, ValidationProblem>> (
             BodyMetricRequest request, CurrentUser user, PantryDbContext db, IClock clock, CancellationToken ct) =>
         {
             if (request.WeightKg is < 25 or > 400 || request.Date > clock.Today)
@@ -122,7 +148,9 @@ public static class NutritionEndpoints
         var training = await db.TrainingDays.AnyAsync(t => t.UserId == userId && t.LocalDate == date, ct);
         var set = await db.TargetsSets.AsNoTracking().Where(t => t.UserId == userId && t.ValidFrom <= date)
             .OrderByDescending(t => t.ValidFrom).FirstOrDefaultAsync(ct);
-        return new(date, training, set is null ? null : training ? set.TrainingDay : set.RestDay, set?.Source);
+        var usual = set is null ? null : training ? set.TrainingDay : set.RestDay;
+        var forDay = await db.DayTargets.AsNoTracking().SingleOrDefaultAsync(t => t.UserId == userId && t.LocalDate == date, ct);
+        return new(date, training, forDay?.Apply(usual) ?? usual, set?.Source, forDay is not null);
     }
 
     private static async Task<SuggestionResponse?> SuggestAsync(PantryDbContext db, Guid userId, DateOnly today, CancellationToken ct)

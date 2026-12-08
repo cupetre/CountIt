@@ -7,11 +7,12 @@ import { Api, DaySummary, errorText, FoodEntry, isoDate, MEALS, MealType } from 
 import { formatQuantity } from '../../core/format';
 import { IconComponent } from '../../shell/icon.component';
 import { MacroBarComponent } from '../../shell/macro-bar.component';
+import { DayTargetComponent } from '../today/day-target.component';
 import { QuickLogComponent } from './quick-log.component';
 
 @Component({
   selector: 'app-log-page',
-  imports: [DatePipe, FormsModule, IconComponent, MacroBarComponent, MatButtonModule, QuickLogComponent, RouterLink],
+  imports: [DatePipe, DayTargetComponent, FormsModule, IconComponent, MacroBarComponent, MatButtonModule, QuickLogComponent, RouterLink],
   template: `
     <header>
       <button mat-icon-button (click)="move(-1)" aria-label="Day before"><app-icon name="back" /></button>
@@ -29,10 +30,12 @@ import { QuickLogComponent } from './quick-log.component';
           <app-macro-bar label="Protein" [eaten]="d.eaten.proteinG" [target]="t.proteinG" />
           <app-macro-bar label="Calories" [eaten]="d.eaten.kcal" [target]="t.kcal" unit="kcal" />
           <p class="muted small">Carbs {{ round(d.eaten.carbsG) }} / {{ t.carbsG }} g · Fat {{ round(d.eaten.fatG) }} / {{ t.fatG }} g</p>
+          <app-day-target [day]="d" (changed)="load()" />
         </section>
       } @else {
         <p class="muted">{{ round(d.eaten.kcal) }} kcal · {{ round(d.eaten.proteinG) }} g protein.
           <a routerLink="/more/settings">Set up your profile</a> for daily targets.</p>
+        <app-day-target [day]="d" (changed)="load()" />
       }
 
       @for (meal of meals; track meal) {

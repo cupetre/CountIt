@@ -15,7 +15,8 @@ public record FoodEntryResponse(
 public record EditEntryRequest(decimal? Quantity, MealType? MealType);
 
 public record DaySummary(
-    DateOnly Date, bool IsTrainingDay, MacroTargets? Target, MacroTotals Eaten, MacroTotals? Remaining, List<FoodEntryResponse> Entries);
+    DateOnly Date, bool IsTrainingDay, MacroTargets? Target, MacroTotals Eaten, MacroTotals? Remaining, List<FoodEntryResponse> Entries,
+    bool TargetChangedForDay);
 
 /// <summary>A log entry to keep as a favorite food, or a food with your usual amount.</summary>
 public record FavoriteFoodRequest(Guid? EntryId, Guid? ProductId, decimal? Quantity, Unit? Unit);
@@ -50,7 +51,8 @@ public static class FoodLogEndpoints
                 ? new MacroTotals(t.Kcal - eaten.Kcal, t.ProteinG - eaten.ProteinG, t.CarbsG - eaten.CarbsG, t.FatG - eaten.FatG, eaten.Incomplete)
                 : null;
             return TypedResults.Ok(new DaySummary(date, targets.IsTrainingDay, targets.Target, eaten, remaining,
-                entries.ConvertAll(e => new FoodEntryResponse(e.Id, e.MealType, e.Name, e.Quantity, e.Unit, e.Macros, e.ConsumptionEventId is not null, e.WholeMeal))));
+                entries.ConvertAll(e => new FoodEntryResponse(e.Id, e.MealType, e.Name, e.Quantity, e.Unit, e.Macros, e.ConsumptionEventId is not null, e.WholeMeal)),
+                targets.ChangedForDay));
         });
 
         group.MapPost("/food-log", async Task<Results<NoContent, ValidationProblem>> (

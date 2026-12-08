@@ -717,6 +717,25 @@ namespace Pantry.Api.Data.Migrations
                     b.ToTable("BodyMetrics");
                 });
 
+            modelBuilder.Entity("Pantry.Api.Tracking.DayTarget", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Kcal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProteinG")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "LocalDate");
+
+                    b.ToTable("DayTargets");
+                });
+
             modelBuilder.Entity("Pantry.Api.Tracking.FoodEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1161,6 +1180,15 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Pantry.Api.Tracking.BodyMetric", b =>
+                {
+                    b.HasOne("Pantry.Api.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pantry.Api.Tracking.DayTarget", b =>
                 {
                     b.HasOne("Pantry.Api.Auth.AppUser", null)
                         .WithMany()

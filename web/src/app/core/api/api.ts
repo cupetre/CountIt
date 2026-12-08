@@ -121,6 +121,10 @@ export class Api {
 
   day = (date: string) => this.send(this.http.get<DaySummary>(`/api/days/${date}`));
   markTraining = (date: string, trained: boolean) => this.send(this.http.put(`/api/days/${date}/training`, { trained }));
+  /** Calories and protein for that day only. */
+  setDayTarget = (date: string, kcal: number, proteinG: number) =>
+    this.send(this.http.put(`/api/days/${date}/target`, { kcal, proteinG }));
+  resetDayTarget = (date: string) => this.send(this.http.delete(`/api/days/${date}/target`));
   logFood = (date: string, mealType: MealType, items: LogItem[]) =>
     this.send(this.http.post('/api/food-log', { date, mealType, items }));
   previewFood = (text: string) => this.send(this.http.post<PreviewItem[]>('/api/food-log/preview', { text }));
