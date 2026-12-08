@@ -73,7 +73,8 @@ a { color: var(--mat-sys-primary); }
   }
 }
 
-fieldset { margin: 0; padding: 0; border: 0; }
+/* A fieldset is otherwise never narrower than what's in it, and pushes past the edge of a phone. */
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend, .field { font-size: 0.9375rem; color: var(--mat-sys-on-surface-variant); }
 legend { margin-bottom: 0.375rem; }
 .field { display: grid; gap: 0.375rem; justify-items: start; }

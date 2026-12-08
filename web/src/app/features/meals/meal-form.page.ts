@@ -99,10 +99,11 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
     .field:has([name='name']) { justify-items: stretch; }
     fieldset { display: grid; gap: 0.75rem; }
     ol { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
-    .row { display: flex; align-items: center; gap: 0.5rem; }
-    .what { flex: 1; min-width: 0; }
-    .amount { width: 4.5rem; }
-    select { width: 4.25rem; }
+    .row { display: flex; align-items: center; gap: 0.375rem; }
+    /* No width of its own, so it takes what's left after the amount and unit. */
+    .what { flex: 1; width: 0; min-width: 0; }
+    .amount { flex: none; width: 4.25rem; }
+    select { flex: none; width: 4rem; }
     .remove { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0;
               border-radius: 50%; background: none; color: var(--mat-sys-on-surface-variant); cursor: pointer; }
     .remove:disabled { visibility: hidden; }

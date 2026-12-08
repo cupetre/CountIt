@@ -10,7 +10,7 @@ import { IconComponent } from '../../shell/icon.component';
   imports: [FormsModule, IconComponent, RouterLink],
   template: `
     <div class="search">
-      <input type="search" name="mealSearch" placeholder="Search meals, such as curry or rice" aria-label="Search meals"
+      <input type="search" name="mealSearch" placeholder="Search, such as curry" aria-label="Search meals"
              autocomplete="off" [(ngModel)]="query" (ngModelChange)="typed()" />
       <a class="new" routerLink="/meals/new" [queryParams]="{ date: date(), mealType: mealToAdd() }">Add a meal</a>
     </div>
@@ -53,7 +53,7 @@ import { IconComponent } from '../../shell/icon.component';
   styles: `
     :host { display: grid; gap: 0.75rem; }
     .search { display: flex; align-items: center; gap: 0.75rem; }
-    .search input { flex: 1; min-width: 0; }
+    .search input { flex: 1; width: 0; min-width: 0; }
     .new, .all { font-weight: 600; white-space: nowrap; }
     ul { list-style: none; margin: 0; padding: 0; }
     li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--mat-sys-outline-variant); }
