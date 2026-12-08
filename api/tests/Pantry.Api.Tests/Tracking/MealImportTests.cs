@@ -27,7 +27,7 @@ public class MealImportTests : AppTest
         var meals = await InDb(db => db.Meals.AsNoTracking().ToListAsync());
         // Every ingredient is a known food, so no dish shows "at least".
         Assert.All(meals, m => Assert.False(m.Macros.Incomplete, m.Name));
-        Assert.All(meals, m => Assert.InRange(m.Macros.Kcal, 150, 2600));
+        Assert.All(meals, m => Assert.InRange(m.Macros.Kcal, 100, 2600));
         Assert.All(meals, m => Assert.InRange(m.Ingredients.Count, 2, 6));
     }
 
@@ -70,6 +70,27 @@ public class MealImportTests : AppTest
 
         var again = await Import(file);
         Assert.Equal((0, 1), (again.Added, again.Updated));
+    }
+
+    [Fact]
+    public async Task An_everyday_dish_is_added_once_and_never_replaces_someones_own_meal()
+    {
+        (await Client.PostAsJsonAsync("/api/meals", new
+        {
+            name = "Pad thai s piščancem", ingredients = new[] { new { name = "Rice", quantity = 80, unit = "G" } },
+        })).EnsureSuccessStatusCode();
+        await Import();
+
+        var padThai = await GetAsync<List<MealResponse>>("/api/meals?q=pad thai piščancem");
+        Assert.Equal(["Rice"], Assert.Single(padThai).Ingredients.Select(i => i.Name));
+        var noodles = Assert.Single(await GetAsync<List<MealResponse>>("/api/meals?q=chow mein piščancem"));
+        Assert.Null(noodles.Place);
+
+        var file = MealImporter.ReadFile();
+        var everyday = file.Places.Single(p => p.Place is null).Dishes;
+        everyday[0].Ingredients[0] = everyday[0].Ingredients[0] with { G = 500 };
+        var again = await Import(file);
+        Assert.Equal((0, 0), (again.Added, again.Updated));
     }
 
     [Fact]

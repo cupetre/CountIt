@@ -8,7 +8,8 @@ namespace Pantry.Api.Tracking;
 
 /// <summary>
 /// Dishes from restaurants we eat at, cut down to a handful of main ingredients for one portion, guessed from the menu.
-/// They are added as the owner's meals. Run it again after changing the file: a dish someone corrected in the app stays as it is.
+/// They are added as the owner's meals. Run it again after changing the file: a dish someone corrected in the app stays as it is,
+/// and an everyday dish (without a place) is only ever added, never changed.
 /// </summary>
 public class MealImporter(PantryDbContext db, IClock clock)
 {
@@ -19,7 +20,8 @@ public class MealImporter(PantryDbContext db, IClock clock)
     /// <summary>A food that isn't a plain food, such as pizza dough or fries. Values per 100 g, estimated.</summary>
     public record MadeFood(string Name, string LocalName, FoodCategory Category, decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG);
 
-    public record DishPlace(string Place, List<Dish> Dishes);
+    /// <summary>Dishes from one restaurant. Without a place they are everyday dishes, such as pad thai or burek.</summary>
+    public record DishPlace(string? Place, List<Dish> Dishes);
     public record Dish(string Name, List<DishPart> Ingredients);
     public record DishPart(string Food, decimal G);
 
@@ -49,8 +51,8 @@ public class MealImporter(PantryDbContext db, IClock clock)
             foods.TryAdd(p.Name.ToLowerInvariant(), p);
             foods.TryAdd(p.LocalName!.ToLowerInvariant(), p);
         }
-        var places = file.Places.Select(p => p.Place).ToList();
-        var existing = await db.Meals.Where(m => m.Place != null && places.Contains(m.Place)).ToListAsync(ct);
+        var places = file.Places.Select(p => p.Place).OfType<string>().ToList();
+        var existing = await db.Meals.Where(m => m.Place == null || places.Contains(m.Place)).ToListAsync(ct);
 
         int added = 0, updated = 0, unchanged = 0;
         foreach (var place in file.Places)
@@ -59,7 +61,7 @@ public class MealImporter(PantryDbContext db, IClock clock)
             var ingredients = dish.Ingredients.ConvertAll(part =>
             {
                 var food = foods.GetValueOrDefault(part.Food.ToLowerInvariant())
-                           ?? throw new InvalidOperationException($"{place.Place}, {dish.Name}: \"{part.Food}\" isn't a plain food or one of the file's foods.");
+                           ?? throw new InvalidOperationException($"{place.Place ?? "Everyday"}, {dish.Name}: \"{part.Food}\" isn't a plain food or one of the file's foods.");
                 return new MealIngredient(food.Id, food.Name, part.G, Unit.G, MacroMath.For(food.Per100, part.G, Unit.G, food.GramsPerPiece));
             });
 
@@ -70,7 +72,8 @@ public class MealImporter(PantryDbContext db, IClock clock)
                 db.Meals.Add(meal);
                 added++;
             }
-            else if (meal.EditedBy is not null || meal.Ingredients.SequenceEqual(ingredients))
+            // An everyday dish of the same name may be someone's own meal, so it is never changed.
+            else if (meal.EditedBy is not null || place.Place is null || meal.Ingredients.SequenceEqual(ingredients))
             {
                 unchanged++;
                 continue;

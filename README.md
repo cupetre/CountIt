@@ -41,9 +41,11 @@ Plain foods such as bananas and rice come from USDA FoodData Central and are add
 
 ## Restaurant dishes
 
-Dishes from places we eat at in Koper live in `api/src/Pantry.Api/Nutrition/restaurant-meals.json`: each cut down to
-its main ingredients for one portion, with amounts guessed from the menu. They are added as the owner's shared meals.
-Run it again after changing the file; dishes someone corrected in the app stay as they are.
+Dishes from places we eat at (in Koper, and Que Pasa's student menu in Ljubljana) and everyday dishes such as pad thai,
+sushi or burek live in `api/src/Pantry.Api/Nutrition/restaurant-meals.json`: each cut down to its main ingredients for one
+portion, with amounts guessed. They are added as the owner's shared meals. Run it again after changing the file:
+restaurant dishes are updated, unless someone corrected them in the app. Everyday dishes are only ever added, because
+someone may have a meal of their own with the same name.
 
 ```powershell
 dotnet run --project api/src/Pantry.Api -- import-meals
