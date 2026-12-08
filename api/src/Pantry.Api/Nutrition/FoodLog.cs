@@ -82,15 +82,30 @@ public class FoodLog(PantryDbContext db, InventoryService inventory, IClock cloc
         return true;
     }
 
-    public async Task SaveTemplateAsync(Guid userId, string name, DateOnly date, MealType meal, CancellationToken ct)
+    /// <summary>Saves what you ate at that meal as a favorite. False when nothing was logged there.</summary>
+    public async Task<bool> SaveMealAsync(Guid userId, string name, DateOnly date, MealType meal, CancellationToken ct)
     {
         var items = await db.FoodEntries.Where(e => e.UserId == userId && e.LocalDate == date && e.MealType == meal)
             .OrderBy(e => e.LoggedAt).Select(e => new TemplateItem(e.ProductId, e.Name, e.Quantity, e.Unit)).ToListAsync(ct);
-        db.MealTemplates.Add(new MealTemplate { UserId = userId, Name = name.Trim(), Items = items });
+        if (items.Count == 0) return false;
+        db.MealTemplates.Add(new MealTemplate { UserId = userId, Kind = FavoriteKind.Meal, Name = name.Trim(), Items = items });
         await db.SaveChangesAsync(ct);
+        return true;
     }
 
-    public async Task<bool> LogTemplateAsync(Guid userId, Guid templateId, MealType meal, CancellationToken ct)
+    /// <summary>One food with your usual amount. The same food saved again just gets the new amount.</summary>
+    public async Task<MealTemplate> SaveFoodAsync(Guid userId, TemplateItem food, CancellationToken ct)
+    {
+        var foods = await db.MealTemplates.Where(t => t.UserId == userId && t.Kind == FavoriteKind.Food).ToListAsync(ct);
+        var same = foods.FirstOrDefault(t => t.Items is [var only]
+            && (food.ProductId is not null ? only.ProductId == food.ProductId : only.ProductId is null && only.Name == food.Name));
+        if (same is null) db.MealTemplates.Add(same = new MealTemplate { UserId = userId, Kind = FavoriteKind.Food, Name = food.Name, Items = [food] });
+        else (same.Name, same.Items) = (food.Name, [food]);
+        await db.SaveChangesAsync(ct);
+        return same;
+    }
+
+    public async Task<bool> LogTemplateAsync(Guid userId, Guid templateId, DateOnly date, MealType meal, CancellationToken ct)
     {
         var template = await db.MealTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.Id == templateId && t.UserId == userId, ct);
         if (template is null) return false;
@@ -103,7 +118,7 @@ public class FoodLog(PantryDbContext db, InventoryService inventory, IClock cloc
                 .OrderBy(i => i.ExpiresOn).Select(i => (Guid?)i.Id).FirstOrDefaultAsync(ct);
             items.Add(new LogItem(home, home is null ? t.ProductId : null, t.Name, t.Quantity, t.Unit));
         }
-        await LogAsync(userId, clock.Today, meal, items, ct);
+        await LogAsync(userId, date, meal, items, ct);
         return true;
     }
 

@@ -17,7 +17,7 @@ public record PurchaseResponse(DateOnly Date, string? Store, decimal? Price, dec
 
 public record InventoryDetailResponse(
     InventoryItemResponse Item, ProductResponse Product, decimal QuantityInitial, decimal? Price, MacroTotals PerPack,
-    decimal? ProteinPerEuro, int? Rating, IReadOnlyList<PurchaseResponse> Purchases);
+    decimal? ProteinPerEuro, Guid? FavoriteId, IReadOnlyList<PurchaseResponse> Purchases);
 
 public record ConsumeRequest(decimal Quantity, ConsumptionKind Kind);
 
@@ -121,13 +121,13 @@ public static class InventoryEndpoints
                 orderby i.PurchasedOn descending, i.Id descending
                 select new PurchaseResponse(i.PurchasedOn, r.Store, i.Price, i.QuantityInitial, i.Unit))
             .Take(5).ToListAsync(ct);
-        var rating = await db.ProductRatings.Where(r => r.UserId == user.Id && r.ProductId == item.ProductId)
-            .Select(r => (int?)r.Rating).SingleOrDefaultAsync(ct);
+        var favorite = (await db.MealTemplates.AsNoTracking().Where(t => t.UserId == user.Id && t.Kind == FavoriteKind.Food).ToListAsync(ct))
+            .FirstOrDefault(t => t.Items is [var only] && only.ProductId == item.ProductId)?.Id;
 
         var perPack = MacroMath.For(item.Product.Per100, item.QuantityInitial, item.Unit, item.Product.GramsPerPiece);
         return TypedResults.Ok(new InventoryDetailResponse(Map(item, clock.Today), ProductResponse.From(item.Product),
             item.QuantityInitial, item.Price, perPack,
             item.Price > 0 && !perPack.Incomplete ? decimal.Round(perPack.ProteinG / item.Price.Value, 1) : null,
-            rating, purchases));
+            favorite, purchases));
     }
 }

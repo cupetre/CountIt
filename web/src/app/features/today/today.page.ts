@@ -7,12 +7,13 @@ import { Undo } from '../../core/undo';
 import { IconComponent } from '../../shell/icon.component';
 import { MacroBarComponent } from '../../shell/macro-bar.component';
 import { Eaten, ItemListComponent } from '../inventory/item-list.component';
+import { FavoritesComponent } from '../log/favorites.component';
 
 const DISMISSED = 'pantry.weighPromptDismissed';
 
 @Component({
   selector: 'app-today-page',
-  imports: [FormsModule, IconComponent, ItemListComponent, MacroBarComponent, MatButtonModule, RouterLink],
+  imports: [FavoritesComponent, FormsModule, IconComponent, ItemListComponent, MacroBarComponent, MatButtonModule, RouterLink],
   template: `
     <header>
       <div>
@@ -60,6 +61,8 @@ const DISMISSED = 'pantry.weighPromptDismissed';
       </form>
     }
 
+    <app-favorites class="favorites" [date]="today" (logged)="load()" />
+
     <div class="actions">
       <a mat-flat-button routerLink="/log">Log food</a>
       <a mat-stroked-button routerLink="/scan">Scan receipt</a>
@@ -91,13 +94,14 @@ const DISMISSED = 'pantry.weighPromptDismissed';
     .small { font-size: 0.875rem; }
     .weigh { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 1rem; }
     .weigh input { width: 7rem; }
+    .favorites { margin-top: 1.5rem; }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.25rem; }
   `,
 })
 export class TodayPage {
   private readonly api = inject(Api);
   private readonly undo = inject(Undo);
-  private readonly today = isoDate();
+  protected readonly today = isoDate();
 
   protected readonly day = signal<DaySummary | null>(null);
   protected readonly items = signal<InventoryItem[] | null>(null);

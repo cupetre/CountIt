@@ -119,34 +119,6 @@ public class FoodLogTests : AppTest
     }
 
     [Fact]
-    public async Task Usual_meal_is_saved_from_a_day_and_logged_with_one_tap()
-    {
-        await Log(new { mealType = "Breakfast", items = new[] {
-            new { productId = await ProductId("Oats"), quantity = 80m, unit = "G" },
-            new { productId = await ProductId("Banana"), quantity = 1m, unit = "Pcs" } } });
-        var saved = await Client.PostAsJsonAsync("/api/meal-templates", new { name = "My oats", date = Today, mealType = "Breakfast" });
-        saved.EnsureSuccessStatusCode();
-        var template = Assert.Single(await GetAsync<List<MealTemplateResponse>>("/api/meal-templates"));
-        Assert.Equal(("My oats", 2), (template.Name, template.Items.Count));
-
-        Clock.UtcNow = Clock.UtcNow.AddDays(1);
-        (await Client.PostAsync($"/api/meal-templates/{template.Id}/log?mealType=Breakfast", null)).EnsureSuccessStatusCode();
-        Assert.Equal(2, (await Day("2026-12-03")).Entries.Count);
-    }
-
-    [Fact]
-    public async Task Usual_meal_takes_food_from_the_inventory_when_you_have_it()
-    {
-        var chicken = (await StockUpAsync()).Single(i => i.Name == "Chicken breast");
-        await Log(new { mealType = "Lunch", items = new[] { new { inventoryItemId = chicken.Id, quantity = 200 } } });
-        (await Client.PostAsJsonAsync("/api/meal-templates", new { name = "Chicken", date = Today, mealType = "Lunch" })).EnsureSuccessStatusCode();
-        var template = Assert.Single(await GetAsync<List<MealTemplateResponse>>("/api/meal-templates"));
-
-        (await Client.PostAsync($"/api/meal-templates/{template.Id}/log?mealType=Lunch", null)).EnsureSuccessStatusCode();
-        Assert.Equal(134m, await InDb(db => db.InventoryItems.Where(i => i.Id == chicken.Id).Select(i => i.QuantityLeft).SingleAsync()));
-    }
-
-    [Fact]
     public async Task Nothing_to_log_is_explained() =>
         Assert.Equal(HttpStatusCode.BadRequest, (await Client.PostAsJsonAsync("/api/food-log", new { items = Array.Empty<object>() })).StatusCode);
 

@@ -109,13 +109,9 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
         <button mat-button class="correct" (click)="startEditing(d)">Correct this food</button>
       }
 
-      <h2>Your rating</h2>
-      <div class="stars">
-        @for (n of [1, 2, 3, 4, 5]; track n) {
-          <button type="button" [class.on]="n <= (d.rating ?? 0)" [attr.aria-pressed]="n === d.rating"
-                  [attr.aria-label]="n + ' out of 5'" (click)="rate(d, n)"><app-icon name="star" /></button>
-        }
-      </div>
+      <button type="button" class="favorite" [class.on]="d.favoriteId" [attr.aria-pressed]="!!d.favoriteId" (click)="toggleFavorite(d)">
+        <app-icon name="star" /> {{ d.favoriteId ? 'In your favorites' : 'Add to favorites' }}
+      </button>
 
       <h2>Bought before</h2>
       <dl>
@@ -149,8 +145,11 @@ import { ConsumeSheetComponent } from './consume-sheet.component';
     .nutrition { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .nutrition input { width: 100%; }
     .correct { margin-top: 0.5rem; }
-    .stars button { padding: 0.5rem; border: 0; background: none; color: var(--mat-sys-outline); cursor: pointer; }
-    .stars .on { color: var(--mat-sys-primary); --icon-fill: currentColor; }
+    .favorite { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1.25rem; padding: 0.5rem 1rem;
+                border: 1px solid var(--mat-sys-outline); border-radius: 999px; background: none; color: inherit; font: inherit;
+                font-weight: 600; cursor: pointer; }
+    .favorite.on { border-color: transparent; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container);
+                   --icon-fill: currentColor; }
   `,
 })
 export class ItemDetailPage implements OnInit {
@@ -175,7 +174,11 @@ export class ItemDetailPage implements OnInit {
   }
 
   protected edit = (change: ItemEdit) => this.run(() => this.api.editItem(this.id(), change));
-  protected rate = (d: InventoryDetail, rating: number) => this.run(() => this.api.rateProduct(d.product.id, rating));
+  /** A favorite food is added with one tap: one piece, or 100 g or ml. */
+  protected toggleFavorite = (d: InventoryDetail) =>
+    this.run(() => d.favoriteId
+      ? this.api.removeFavorite(d.favoriteId)
+      : this.api.saveFoodFavorite({ productId: d.product.id, quantity: d.item.unit === 'Pcs' ? 1 : 100, unit: d.item.unit }));
 
   protected async consumed(name: string, kind: ConsumptionKind, result: ConsumeResult): Promise<void> {
     this.using.set(null);

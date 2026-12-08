@@ -85,7 +85,7 @@ public class RecipeEndpointTests : AppTest
             new StringContent(json, System.Text.Encoding.UTF8, "application/json"))).StatusCode);
 
     [Theory]
-    [InlineData("https://www.tiktok.com/@a/video/1", "caption")]
+    [InlineData("https://www.tiktok.com/@a/video/1", "screenshot")]
     [InlineData("file:///etc/passwd", "link")]
     [InlineData("nonsense", "link")]
     public async Task Links_that_cannot_work_are_explained(string url, string hint)

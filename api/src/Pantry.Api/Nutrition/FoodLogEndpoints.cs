@@ -14,7 +14,18 @@ public record FoodEntryResponse(Guid Id, MealType MealType, string Name, decimal
 public record DaySummary(
     DateOnly Date, bool IsTrainingDay, MacroTargets? Target, MacroTotals Eaten, MacroTotals? Remaining, List<FoodEntryResponse> Entries);
 
-public record MealTemplateResponse(Guid Id, string Name, List<TemplateItem> Items);
+/// <summary>A log entry to keep as a favorite food, or a food with your usual amount.</summary>
+public record FavoriteFoodRequest(Guid? EntryId, Guid? ProductId, decimal? Quantity, Unit? Unit);
+
+/// <summary>Macros are worked out from today's food data, for the whole meal or the usual amount.</summary>
+public record FavoriteResponse(Guid Id, string Name, FavoriteKind Kind, List<TemplateItem> Items, MacroTotals Macros)
+{
+    public static FavoriteResponse From(MealTemplate t, IReadOnlyDictionary<Guid, Products.Product> products) =>
+        new(t.Id, t.Name, t.Kind, t.Items, t.Items.Aggregate(MacroTotals.Zero, (sum, i) =>
+            sum + (i.ProductId is { } id && products.TryGetValue(id, out var p)
+                ? MacroMath.For(p.Per100, i.Quantity, i.Unit, p.GramsPerPiece)
+                : MacroTotals.Unknown)));
+}
 
 public static class FoodLogEndpoints
 {
@@ -52,24 +63,55 @@ public static class FoodLogEndpoints
         group.MapDelete("/food-log/{id:guid}", async Task<Results<NoContent, NotFound>> (Guid id, CurrentUser user, FoodLog log, CancellationToken ct) =>
             await log.RemoveAsync(user.Id, id, ct) ? TypedResults.NoContent() : TypedResults.NotFound());
 
-        group.MapGet("/meal-templates", async (CurrentUser user, PantryDbContext db, CancellationToken ct) =>
-            TypedResults.Ok(await db.MealTemplates.AsNoTracking().Where(t => t.UserId == user.Id).OrderBy(t => t.Name)
-                .Select(t => new MealTemplateResponse(t.Id, t.Name, t.Items)).ToListAsync(ct)));
+        group.MapGet("/favorites", async (FavoriteKind? kind, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
+        {
+            var favorites = await db.MealTemplates.AsNoTracking()
+                .Where(t => t.UserId == user.Id && (kind == null || t.Kind == kind)).OrderBy(t => t.Kind).ThenBy(t => t.Name).ToListAsync(ct);
+            var ids = favorites.SelectMany(f => f.Items).Select(i => i.ProductId).OfType<Guid>().Distinct().ToList();
+            var products = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+            return TypedResults.Ok(favorites.ConvertAll(f => FavoriteResponse.From(f, products)));
+        });
 
-        group.MapPost("/meal-templates", async Task<Results<NoContent, ValidationProblem>> (
+        group.MapPost("/favorites/meal", async Task<Results<NoContent, ValidationProblem>> (
             TemplateRequest request, CurrentUser user, FoodLog log, CancellationToken ct) =>
         {
             if (request.Name?.Trim().Length is not (> 0 and <= 100))
                 return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["name"] = ["Give the meal a name."] });
-            await log.SaveTemplateAsync(user.Id, request.Name, request.Date, request.MealType, ct);
-            return TypedResults.NoContent();
+            return await log.SaveMealAsync(user.Id, request.Name, request.Date, request.MealType, ct)
+                ? TypedResults.NoContent()
+                : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["mealType"] = ["Log something for this meal first."] });
         });
 
-        group.MapPost("/meal-templates/{id:guid}/log", async Task<Results<NoContent, NotFound>> (
-            Guid id, MealType? mealType, CurrentUser user, FoodLog log, CancellationToken ct) =>
-            await log.LogTemplateAsync(user.Id, id, mealType ?? log.MealNow(), ct) ? TypedResults.NoContent() : TypedResults.NotFound());
+        group.MapPost("/favorites/food", async Task<Results<Ok<FavoriteResponse>, NotFound, ValidationProblem>> (
+            FavoriteFoodRequest request, CurrentUser user, PantryDbContext db, FoodLog log, CancellationToken ct) =>
+        {
+            TemplateItem food;
+            if (request.EntryId is { } entryId)
+            {
+                if (await db.FoodEntries.AsNoTracking().SingleOrDefaultAsync(e => e.Id == entryId && e.UserId == user.Id, ct) is not { } e)
+                    return TypedResults.NotFound();
+                food = new(e.ProductId, e.Name, e.Quantity, e.Unit);
+            }
+            else
+            {
+                if (request is not { ProductId: { } productId, Quantity: > 0 and <= 100_000 and var quantity, Unit: { } unit })
+                    return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["quantity"] = ["Say how much you usually have."] });
+                if (await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == productId, ct) is not { } p)
+                    return TypedResults.NotFound();
+                food = new(p.Id, p.Name, quantity, unit);
+            }
+            var saved = await log.SaveFoodAsync(user.Id, food, ct);
+            var products = await db.Products.AsNoTracking().Where(p => p.Id == food.ProductId).ToDictionaryAsync(p => p.Id, ct);
+            return TypedResults.Ok(FavoriteResponse.From(saved, products));
+        });
 
-        group.MapDelete("/meal-templates/{id:guid}", async (Guid id, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
+        group.MapPost("/favorites/{id:guid}/log", async Task<Results<NoContent, NotFound>> (
+            Guid id, DateOnly? date, MealType? mealType, CurrentUser user, FoodLog log, IClock clock, CancellationToken ct) =>
+            await log.LogTemplateAsync(user.Id, id, date ?? clock.Today, mealType ?? log.MealNow(), ct)
+                ? TypedResults.NoContent()
+                : TypedResults.NotFound());
+
+        group.MapDelete("/favorites/{id:guid}", async (Guid id, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
         {
             await db.MealTemplates.Where(t => t.Id == id && t.UserId == user.Id).ExecuteDeleteAsync(ct);
             return TypedResults.NoContent();

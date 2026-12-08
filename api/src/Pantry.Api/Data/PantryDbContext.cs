@@ -20,7 +20,6 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
     public DbSet<ReceiptLine> ReceiptLines => Set<ReceiptLine>();
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<ConsumptionEvent> ConsumptionEvents => Set<ConsumptionEvent>();
-    public DbSet<ProductRating> ProductRatings => Set<ProductRating>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<TargetsSet> TargetsSets => Set<TargetsSet>();
@@ -92,12 +91,6 @@ public class PantryDbContext(DbContextOptions<PantryDbContext> options)
             e.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId);
             e.HasOne<InventoryItem>().WithMany().HasForeignKey(c => c.InventoryItemId);
             e.HasOne<Product>().WithMany().HasForeignKey(c => c.ProductId);
-        });
-        builder.Entity<ProductRating>(e =>
-        {
-            e.HasKey(r => new { r.UserId, r.ProductId });
-            e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserId);
-            e.HasOne<Product>().WithMany().HasForeignKey(r => r.ProductId);
         });
         builder.Entity<Profile>(e =>
         {

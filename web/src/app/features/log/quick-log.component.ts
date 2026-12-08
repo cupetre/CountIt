@@ -1,17 +1,18 @@
-import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { Api, errorText, LogItem, MEALS, MealTemplate, MealType, mealNow, PreviewItem } from '../../core/api/api';
+import { Api, errorText, LogItem, MEALS, MealType, mealNow, PreviewItem } from '../../core/api/api';
 import { formatQuantity } from '../../core/format';
+import { FavoritesComponent } from './favorites.component';
 
 interface Line extends PreviewItem {
   keep: boolean;
 }
 
-/** Type what you ate, check what Pantry understood, log it. Or tap a usual meal. */
+/** Type what you ate, check what Pantry understood, log it. Or add a favorite with one tap. */
 @Component({
   selector: 'app-quick-log',
-  imports: [FormsModule, MatButtonModule],
+  imports: [FavoritesComponent, FormsModule, MatButtonModule],
   template: `
     <label class="field">
       Meal
@@ -22,13 +23,7 @@ interface Line extends PreviewItem {
       </select>
     </label>
 
-    @if (templates().length) {
-      <div class="choices" role="group" aria-label="Usual meals">
-        @for (t of templates(); track t.id) {
-          <button type="button" [disabled]="busy()" (click)="logTemplate(t)">{{ t.name }}</button>
-        }
-      </div>
-    }
+    <app-favorites [date]="date()" [meal]="meal()" (logged)="logged.emit()" />
 
     <label class="field">
       What did you eat?
@@ -72,8 +67,9 @@ interface Line extends PreviewItem {
     p { margin: 0; }
   `,
 })
-export class QuickLogComponent implements OnInit {
+export class QuickLogComponent {
   private readonly api = inject(Api);
+  private readonly favorites = viewChild(FavoritesComponent);
   readonly date = input.required<string>();
   readonly logged = output<void>();
 
@@ -81,7 +77,6 @@ export class QuickLogComponent implements OnInit {
   protected readonly meal = signal<MealType>(mealNow());
   protected readonly text = signal('');
   protected readonly lines = signal<Line[]>([]);
-  protected readonly templates = signal<MealTemplate[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly kept = computed(() => this.lines().filter((l) => l.keep));
@@ -94,12 +89,9 @@ export class QuickLogComponent implements OnInit {
   protected readonly round = Math.round;
   protected readonly size = (l: Line) => formatQuantity(l.quantity, l.unit);
 
-  ngOnInit(): void {
-    void this.loadTemplates();
-  }
-
-  async loadTemplates(): Promise<void> {
-    this.templates.set(await this.api.templates().catch(() => []));
+  /** After a favorite was saved somewhere else on the page. */
+  async reloadFavorites(): Promise<void> {
+    await this.favorites()?.reload();
   }
 
   protected read = () =>
@@ -115,12 +107,6 @@ export class QuickLogComponent implements OnInit {
       await this.api.logFood(this.date(), this.meal(), items);
       this.text.set('');
       this.lines.set([]);
-      this.logged.emit();
-    });
-
-  protected logTemplate = (t: MealTemplate) =>
-    this.run(async () => {
-      await this.api.logTemplate(t.id, this.meal());
       this.logged.emit();
     });
 

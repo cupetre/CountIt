@@ -26,7 +26,8 @@ export type DaySummary = Schemas['DaySummary'];
 export type FoodEntry = Schemas['FoodEntryResponse'];
 export type PreviewItem = Schemas['PreviewItem'];
 export type LogItem = Partial<Schemas['LogItem']>;
-export type MealTemplate = Schemas['MealTemplateResponse'];
+export type Favorite = Schemas['FavoriteResponse'];
+export type FavoriteKind = Schemas['FavoriteKind'];
 export type Profile = Schemas['ProfileResponse'];
 export type ProfileRequest = Schemas['ProfileRequest'];
 export type BodyMetric = Schemas['BodyMetricResponse'];
@@ -79,7 +80,6 @@ export class Api {
   searchProducts = (q: string, category: FoodCategory) =>
     this.send(this.http.get<Product[]>('/api/products/search', { params: { q, category, online: true } }));
   productByBarcode = (code: string) => this.send(this.http.get<Product>(`/api/products/barcode/${code}`));
-  rateProduct = (id: string, rating: number) => this.send(this.http.put(`/api/products/${id}/rating`, { rating }));
 
   inventory = () => this.send(this.http.get<InventoryItem[]>('/api/inventory'));
   useSoon = () => this.send(this.http.get<InventoryItem[]>('/api/inventory/use-soon'));
@@ -116,12 +116,16 @@ export class Api {
     this.send(this.http.post('/api/food-log', { date, mealType, items }));
   previewFood = (text: string) => this.send(this.http.post<PreviewItem[]>('/api/food-log/preview', { text }));
   removeEntry = (id: string) => this.send(this.http.delete(`/api/food-log/${id}`));
-  templates = () => this.send(this.http.get<MealTemplate[]>('/api/meal-templates'));
-  saveTemplate = (name: string, date: string, mealType: MealType) =>
-    this.send(this.http.post('/api/meal-templates', { name, date, mealType }));
-  logTemplate = (id: string, mealType: MealType) =>
-    this.send(this.http.post(`/api/meal-templates/${id}/log`, null, { params: { mealType } }));
-  deleteTemplate = (id: string) => this.send(this.http.delete(`/api/meal-templates/${id}`));
+  favorites = () => this.send(this.http.get<Favorite[]>('/api/favorites'));
+  /** What you ate at that meal, kept as one favorite. */
+  saveMealFavorite = (name: string, date: string, mealType: MealType) =>
+    this.send(this.http.post('/api/favorites/meal', { name, date, mealType }));
+  /** A food from your log with the amount you had, or a food with your usual amount. */
+  saveFoodFavorite = (food: { entryId: string } | { productId: string; quantity: number; unit: Unit }) =>
+    this.send(this.http.post<Favorite>('/api/favorites/food', food));
+  logFavorite = (id: string, date: string, mealType: MealType) =>
+    this.send(this.http.post(`/api/favorites/${id}/log`, null, { params: { date, mealType } }));
+  removeFavorite = (id: string) => this.send(this.http.delete(`/api/favorites/${id}`));
   profile = () => this.send(this.http.get<Profile>('/api/profile'));
   saveProfile = (profile: ProfileRequest) => this.send(this.http.put('/api/profile', profile));
   weigh = (date: string, weightKg: number) => this.send(this.http.post('/api/body-metrics', { date, weightKg }));

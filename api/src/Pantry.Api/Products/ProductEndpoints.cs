@@ -18,8 +18,6 @@ public record ProductResponse(
         n?.Kcal > 0 ? decimal.Round(n.ProteinG * 100 / n.Kcal, 1) : null;
 }
 
-public record RatingRequest(int Rating);
-
 public static class ProductEndpoints
 {
     public static void AddProducts(this WebApplicationBuilder builder)
@@ -40,9 +38,6 @@ public static class ProductEndpoints
         builder.Services.AddScoped<IProductResolver, ProductResolver>();
     }
 
-    /// <summary>Products this user may see: the shared ones and their own.</summary>
-
-
     public static void MapProducts(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/products").WithTags("Products").RequireAuthorization();
@@ -55,20 +50,6 @@ public static class ProductEndpoints
 
         group.MapGet("/search", Search);
         group.MapGet("/barcode/{barcode}", FindByBarcode);
-
-        group.MapPut("/{id:guid}/rating", async Task<Results<NoContent, NotFound, ValidationProblem>>
-            (Guid id, RatingRequest request, CurrentUser user, PantryDbContext db, CancellationToken ct) =>
-        {
-            if (request.Rating is < 1 or > 5)
-                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["rating"] = ["Must be 1 to 5."] });
-            if (!await db.Products.AnyAsync(p => p.Id == id, ct)) return TypedResults.NotFound();
-
-            var rating = await db.ProductRatings.FindAsync([user.Id, id], ct)
-                         ?? db.ProductRatings.Add(new ProductRating { UserId = user.Id, ProductId = id }).Entity;
-            rating.Rating = request.Rating;
-            await db.SaveChangesAsync(ct);
-            return TypedResults.NoContent();
-        });
     }
 
     /// <summary>Your own products first, then shorter names. Goes online only when asked to and nothing is known.</summary>

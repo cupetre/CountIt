@@ -116,14 +116,12 @@ public class InventoryTests : AppTest
         Assert.Equal("Chicken breast", Assert.Single(await GetAsync<List<InventoryItemResponse>>("/api/inventory/use-soon?days=3")).Name);
 
     [Fact]
-    public async Task Detail_shows_price_history_protein_and_rating()
+    public async Task Detail_shows_price_history_and_protein()
     {
-        (await Client.PutAsJsonAsync($"/api/products/{_chicken.ProductId}/rating", new { rating = 4 })).EnsureSuccessStatusCode();
         var detail = await GetAsync<InventoryDetailResponse>($"/api/inventory/{_chicken.Id}");
 
         Assert.Equal(("Lidl", 5.33m), (detail.Purchases.Single().Store, detail.Purchases.Single().Price));
         Assert.Equal(122.8m, decimal.Round(detail.PerPack.ProteinG, 1));   // 534 g at 23 g per 100 g
         Assert.Equal(23.0m, detail.ProteinPerEuro);
-        Assert.Equal(4, detail.Rating);
     }
 }

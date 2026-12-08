@@ -33,11 +33,16 @@ public class FoodEntry
 
 public record TemplateItem(Guid? ProductId, string Name, decimal Quantity, Unit Unit);
 
-/// <summary>A meal you eat often, logged again with one tap.</summary>
+public enum FavoriteKind { Meal, Food }
+
+/// <summary>
+/// A favorite, logged again with one tap: a whole meal saved from the log, or one food with your usual amount.
+/// </summary>
 public class MealTemplate
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public Guid UserId { get; init; }
+    public FavoriteKind Kind { get; init; }
     public required string Name { get; set; }
     public required List<TemplateItem> Items { get; set; }
 }

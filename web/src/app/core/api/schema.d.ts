@@ -760,61 +760,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/products/{id}/rating": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RatingRequest"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/receipts": {
         parameters: {
             query?: never;
@@ -2225,7 +2170,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/meal-templates": {
+    "/api/favorites": {
         parameters: {
             query?: never;
             header?: never;
@@ -2234,7 +2179,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    kind?: components["schemas"]["FavoriteKind"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2247,11 +2194,27 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["MealTemplateResponse"][];
+                        "application/json": components["schemas"]["FavoriteResponse"][];
                     };
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/favorites/meal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post: {
             parameters: {
@@ -2290,7 +2253,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/meal-templates/{id}/log": {
+    "/api/favorites/food": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FavoriteFoodRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FavoriteResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/favorites/{id}/log": {
         parameters: {
             query?: never;
             header?: never;
@@ -2302,6 +2320,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: {
+                    date?: string;
                     mealType?: components["schemas"]["MealType"];
                 };
                 header?: never;
@@ -2334,7 +2353,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/meal-templates/{id}": {
+    "/api/favorites/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2507,6 +2526,25 @@ export interface components {
         };
         /** @enum {unknown} */
         ExpirySource: "Estimate" | "Label";
+        FavoriteFoodRequest: {
+            /** Format: uuid */
+            entryId: null | string;
+            /** Format: uuid */
+            productId: null | string;
+            /** Format: double */
+            quantity: null | number;
+            unit: null | components["schemas"]["Unit"];
+        };
+        /** @enum {unknown} */
+        FavoriteKind: "Meal" | "Food";
+        FavoriteResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["FavoriteKind"];
+            items: components["schemas"]["TemplateItem"][];
+            macros: components["schemas"]["MacroTotals"];
+        };
         /** @enum {unknown} */
         FoodCategory: "Meat" | "Poultry" | "Fish" | "Dairy" | "Cheese" | "Eggs" | "Bread" | "Fruit" | "LeafyVeg" | "OtherVeg" | "DryGoods" | "Canned" | "FrozenFood" | "Snacks" | "Drinks" | "Condiments" | "Leftovers" | "Other";
         FoodEntryResponse: {
@@ -2566,8 +2604,8 @@ export interface components {
             perPack: components["schemas"]["MacroTotals"];
             /** Format: double */
             proteinPerEuro: null | number;
-            /** Format: int32 */
-            rating: null | number;
+            /** Format: uuid */
+            favoriteId: null | string;
             purchases: components["schemas"]["PurchaseResponse"][];
         };
         InventoryItemResponse: {
@@ -2653,12 +2691,6 @@ export interface components {
         };
         /** @enum {unknown} */
         MatchSource: "Alias" | "OpenFoodFacts" | "Usda" | "Estimate";
-        MealTemplateResponse: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            items: components["schemas"]["TemplateItem"][];
-        };
         /** @enum {unknown} */
         MealType: "Breakfast" | "Lunch" | "Dinner" | "Snack";
         MeResponse: {
@@ -2752,10 +2784,6 @@ export interface components {
             /** Format: double */
             quantity: number;
             unit: components["schemas"]["Unit"];
-        };
-        RatingRequest: {
-            /** Format: int32 */
-            rating: number;
         };
         ReadLinkRequest: {
             url: null | string;

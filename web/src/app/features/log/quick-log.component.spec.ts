@@ -5,7 +5,7 @@ describe('QuickLogComponent', () => {
   it('quick log preview then confirm posts meal', async () => {
     const { el, find, http, settle } = render(QuickLogComponent, { date: '2026-12-02' });
     await settle();
-    http.expectOne('/api/meal-templates').flush([]);
+    http.expectOne('/api/favorites').flush([]);
     const box = el.querySelector<HTMLTextAreaElement>('[name=meal]')!;
     box.value = '2 eggs, 150 g chicken breast';
     box.dispatchEvent(new Event('input'));
@@ -29,12 +29,18 @@ describe('QuickLogComponent', () => {
     expect(req.request.body.date).toBe('2026-12-02');
   });
 
-  it('a usual meal is logged with one tap', async () => {
-    const { find, http, settle } = render(QuickLogComponent, { date: '2026-12-02' });
+  it('a favorite goes into the meal picked above it', async () => {
+    const { el, http, settle } = render(QuickLogComponent, { date: '2026-12-01' });
     await settle();
-    http.expectOne('/api/meal-templates').flush([{ id: 't1', name: 'My oats', items: [] }]);
+    http.expectOne('/api/favorites').flush([{ id: 'f1', name: 'Skyr', kind: 'Food',
+      macros: { kcal: 126, proteinG: 22, carbsG: 8, fatG: 0, incomplete: false },
+      items: [{ productId: 'p3', name: 'Skyr', quantity: 200, unit: 'G' }] }]);
+    const meal = el.querySelector<HTMLSelectElement>('[name=mealType]')!;
+    meal.value = 'Snack';
+    meal.dispatchEvent(new Event('change'));
     await settle();
-    find('button', 'My oats').click();
-    expect(http.expectOne((r) => r.url === '/api/meal-templates/t1/log').request.params.get('mealType')).toBeTruthy();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Add Skyr"]')!.click();
+    const req = http.expectOne((r) => r.url === '/api/favorites/f1/log');
+    expect([req.request.params.get('date'), req.request.params.get('mealType')]).toEqual(['2026-12-01', 'Snack']);
   });
 });

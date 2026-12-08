@@ -504,24 +504,6 @@ namespace Pantry.Api.Data.Migrations
                     b.ToTable("ProductAliases");
                 });
 
-            modelBuilder.Entity("Pantry.Api.Products.ProductRating", b =>
-                {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Rating")
-                        .HasColumnType("integer");
-
-                    b.HasKey("UserId", "ProductId");
-
-                    b.HasIndex("ProductId");
-
-                    b.ToTable("ProductRatings");
-                });
-
             modelBuilder.Entity("Pantry.Api.Receipts.Receipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -778,6 +760,10 @@ namespace Pantry.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1004,21 +990,6 @@ namespace Pantry.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Pantry.Api.Products.ProductAlias", b =>
-                {
-                    b.HasOne("Pantry.Api.Products.Product", null)
-                        .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Pantry.Api.Auth.AppUser", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Pantry.Api.Products.ProductRating", b =>
                 {
                     b.HasOne("Pantry.Api.Products.Product", null)
                         .WithMany()

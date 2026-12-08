@@ -44,6 +44,8 @@ import { QuickLogComponent } from './quick-log.component';
                 <li>
                   <span>{{ e.name }}<small>{{ size(e) }} · {{ e.macros.incomplete ? 'nutrition unknown'
                     : round(e.macros.kcal) + ' kcal, ' + round(e.macros.proteinG) + ' g protein' }}</small></span>
+                  <button type="button" class="star" [class.on]="starred().has(e.id)" [attr.aria-pressed]="starred().has(e.id)"
+                          [attr.aria-label]="'Save ' + e.name + ' to favorites'" (click)="favorite(e)"><app-icon name="star" /></button>
                   <button mat-button (click)="remove(e)" [attr.aria-label]="'Remove ' + e.name">Remove</button>
                 </li>
               }
@@ -51,11 +53,11 @@ import { QuickLogComponent } from './quick-log.component';
             @if (saving() === meal) {
               <form class="save" (ngSubmit)="saveTemplate(meal)">
                 <input type="text" name="templateName" maxlength="100" placeholder="Name, such as My oats"
-                       aria-label="Name of the usual meal" [(ngModel)]="templateName" />
+                       aria-label="Name of the meal" [(ngModel)]="templateName" />
                 <button mat-flat-button [disabled]="!templateName().trim()">Save</button>
               </form>
             } @else {
-              <button mat-button (click)="saving.set(meal)">Save as usual meal</button>
+              <button mat-button (click)="saving.set(meal)">Save meal to favorites</button>
             }
           </section>
         }
@@ -84,6 +86,10 @@ import { QuickLogComponent } from './quick-log.component';
     li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0;
          border-top: 1px solid var(--mat-sys-outline-variant); }
     small { display: block; color: var(--mat-sys-on-surface-variant); }
+    li span { flex: 1; min-width: 0; }
+    .star { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%;
+            background: none; color: var(--mat-sys-outline); cursor: pointer; }
+    .star.on { color: var(--mat-sys-primary); --icon-fill: currentColor; }
     .save { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
     .save input { flex: 1; min-width: 0; }
   `,
@@ -98,6 +104,8 @@ export class LogPage {
   protected readonly day = signal<DaySummary | null>(null);
   protected readonly saving = signal<MealType | null>(null);
   protected readonly templateName = signal('');
+  /** Entries saved to favorites while this page is open. */
+  protected readonly starred = signal(new Set<string>());
   protected readonly error = signal('');
   protected readonly byMeal = computed(() => {
     const groups: Partial<Record<MealType, FoodEntry[]>> = {};
@@ -144,12 +152,22 @@ export class LogPage {
     }
   }
 
+  protected async favorite(e: FoodEntry): Promise<void> {
+    try {
+      await this.api.saveFoodFavorite({ entryId: e.id });
+      this.starred.update((s) => new Set(s).add(e.id));
+      await this.quickLog()?.reloadFavorites();
+    } catch (err) {
+      this.error.set(errorText(err));
+    }
+  }
+
   protected async saveTemplate(meal: MealType): Promise<void> {
     try {
-      await this.api.saveTemplate(this.templateName().trim(), this.date(), meal);
+      await this.api.saveMealFavorite(this.templateName().trim(), this.date(), meal);
       this.saving.set(null);
       this.templateName.set('');
-      await this.quickLog()?.loadTemplates();
+      await this.quickLog()?.reloadFavorites();
     } catch (err) {
       this.error.set(errorText(err));
     }
