@@ -90,3 +90,37 @@ input[type='text'], input[type='number'], input[type='date'], select, textarea, 
 }
 
 textarea { width: 100%; padding: 0.625rem 0.75rem; line-height: 1.5; resize: vertical; }
+
+// One chevron on every dropdown, the same on every phone, instead of each browser's own arrow.
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2343483f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1.25rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfe4d7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); }
+}
+
+// The same chevron on "More details" toggles; it turns over when open.
+summary { display: flex; align-items: center; gap: 0.25rem; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.15s ease-out;
+}
+details[open] > summary::after { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  summary::after { transition: none; }
+}

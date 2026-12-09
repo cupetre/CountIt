@@ -116,7 +116,7 @@ const emptyRow = (): Row => ({ name: '', quantity: null, unit: 'G', product: nul
     /* No width of its own, so it takes what's left after the amount and unit. */
     .what { flex: 1; width: 0; min-width: 0; }
     .amount { flex: none; width: 4.25rem; }
-    select { flex: none; width: 4rem; }
+    select { flex: none; width: 5.5rem; }
     .remove { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0;
               border-radius: 50%; background: none; color: var(--mat-sys-on-surface-variant); cursor: pointer; }
     .remove:disabled { visibility: hidden; }
