@@ -38,7 +38,11 @@
     {"name": "Spring rolls", "localName": "Spomladanski zavitki", "category": "Other", "kcal": 230, "proteinG": 5, "carbsG": 27, "fatG": 11},
     {"name": "Phyllo dough", "localName": "Vlečeno testo", "category": "Bread", "kcal": 300, "proteinG": 7, "carbsG": 52, "fatG": 6},
     {"name": "Gnocchi", "localName": "Njoki", "category": "Other", "kcal": 150, "proteinG": 3.5, "carbsG": 32, "fatG": 0.5},
-    {"name": "Whey protein", "localName": "Proteinski prah", "category": "Other", "kcal": 380, "proteinG": 78, "carbsG": 8, "fatG": 5}
+    {"name": "Whey protein", "localName": "Proteinski prah", "category": "Other", "kcal": 380, "proteinG": 78, "carbsG": 8, "fatG": 5},
+    {"name": "Pesto genovese", "localName": "Pesto genovese", "category": "Condiments", "kcal": 480, "proteinG": 5, "carbsG": 6, "fatG": 48},
+    {"name": "Spinach tortellini", "localName": "Špinačni tortelini", "category": "Other", "kcal": 180, "proteinG": 7.5, "carbsG": 27, "fatG": 5},
+    {"name": "Panna cotta", "localName": "Panna cotta", "category": "Dairy", "kcal": 230, "proteinG": 3, "carbsG": 22, "fatG": 14},
+    {"name": "Tiramisu", "localName": "Tiramisu", "category": "Other", "kcal": 290, "proteinG": 5, "carbsG": 30, "fatG": 17}
   ],
   "places": [
     {
@@ -231,6 +235,40 @@
         {"name": "Chili con carne z rižem", "en": "Chili con carne with rice", "ingredients": [{"food": "Ground beef", "g": 150}, {"food": "Kidney beans canned", "g": 150}, {"food": "Tomatoes canned", "g": 150}, {"food": "Onion", "g": 50}, {"food": "Rice", "g": 60}]},
         {"name": "Mehiški lonec", "en": "Mexican stew", "ingredients": [{"food": "Chicken breast", "g": 120}, {"food": "Kidney beans canned", "g": 100}, {"food": "Corn canned", "g": 60}, {"food": "Red pepper", "g": 60}, {"food": "Tomatoes canned", "g": 120}, {"food": "Rice", "g": 50}]},
         {"name": "Študentski bon: solata in sadje", "en": "Student meal: salad and fruit", "ingredients": [{"food": "Lettuce", "g": 80}, {"food": "Tomato", "g": 50}, {"food": "Olive oil", "g": 5}, {"food": "Apple", "g": 150}]}
+      ]
+    },
+    {
+      "place": "Bistro Villa Domus, Koper",
+      "dishes": [
+        {"name": "Fit krožnik (piščančji trakci, polenta, zelenjava na žaru)", "en": "Fit plate: chicken strips, polenta, grilled vegetables", "ingredients": [{"food": "Chicken breast", "g": 180}, {"food": "Cornmeal", "g": 60}, {"food": "Zucchini", "g": 100}, {"food": "Red pepper", "g": 80}, {"food": "Eggplant", "g": 80}, {"food": "Olive oil", "g": 15}]},
+        {"name": "Bio krožnik (beli sir, polenta, zelenjava na žaru)", "en": "Bio plate: white cheese, polenta, grilled vegetables", "ingredients": [{"food": "Feta cheese", "g": 120}, {"food": "Cornmeal", "g": 60}, {"food": "Zucchini", "g": 100}, {"food": "Red pepper", "g": 80}, {"food": "Eggplant", "g": 80}, {"food": "Olive oil", "g": 15}]},
+        {"name": "Domači rezanci s pestom genovese", "en": "Homemade noodles with pesto genovese", "ingredients": [{"food": "Pasta", "g": 120}, {"food": "Pesto genovese", "g": 50}, {"food": "Parmesan cheese", "g": 10}]},
+        {"name": "Solata z gamberi", "en": "Prawn salad", "ingredients": [{"food": "Shrimp", "g": 150}, {"food": "Lettuce", "g": 100}, {"food": "Tomato", "g": 80}, {"food": "Olive oil", "g": 15}, {"food": "Lemon", "g": 15}]},
+        {"name": "Solata caprese", "en": "Caprese salad (tomato, mozzarella)", "ingredients": [{"food": "Tomato", "g": 200}, {"food": "Mozzarella cheese", "g": 125}, {"food": "Olive oil", "g": 10}, {"food": "Balsamic vinegar", "g": 10}]},
+        {"name": "Solata Villa Domus s piščančjimi trakci", "en": "Villa Domus salad with chicken strips", "ingredients": [{"food": "Chicken breast", "g": 150}, {"food": "Lettuce", "g": 100}, {"food": "Tomato", "g": 80}, {"food": "Corn canned", "g": 50}, {"food": "Parmesan cheese", "g": 15}, {"food": "Olive oil", "g": 15}]},
+        {"name": "Tunina solata", "en": "Tuna salad", "ingredients": [{"food": "Tuna canned", "g": 120}, {"food": "Lettuce", "g": 100}, {"food": "Tomato", "g": 80}, {"food": "Corn canned", "g": 50}, {"food": "Eggs", "g": 50}, {"food": "Olive oil", "g": 15}]},
+        {"name": "Grška solata", "en": "Greek salad", "ingredients": [{"food": "Tomato", "g": 150}, {"food": "Cucumber", "g": 100}, {"food": "Feta cheese", "g": 80}, {"food": "Olives", "g": 30}, {"food": "Onion", "g": 30}, {"food": "Olive oil", "g": 15}]},
+        {"name": "Paradižnikova solata s feta sirom in balzamično kremo", "en": "Tomato salad with feta and balsamic", "ingredients": [{"food": "Tomato", "g": 250}, {"food": "Feta cheese", "g": 80}, {"food": "Balsamic vinegar", "g": 20}, {"food": "Olive oil", "g": 10}]},
+        {"name": "Palačinke s čokolado (2 kosa)", "en": "Pancakes with chocolate (2)", "ingredients": [{"food": "Flour", "g": 60}, {"food": "Milk", "g": 120}, {"food": "Eggs", "g": 50}, {"food": "Sunflower oil", "g": 10}, {"food": "Milk chocolate", "g": 40}]},
+        {"name": "Panna cotta", "ingredients": [{"food": "Panna cotta", "g": 130}, {"food": "Jam", "g": 20}]},
+        {"name": "Tiramisu", "ingredients": [{"food": "Tiramisu", "g": 150}, {"food": "Cocoa", "g": 3}]},
+        {"name": "Piščančji dunajski zrezek s pomfrijem", "en": "Breaded chicken schnitzel with fries", "ingredients": [{"food": "Breaded chicken", "g": 200}, {"food": "French fries", "g": 200}]},
+        {"name": "Teleča pečenka z jurčkovo omako in pire krompirjem", "en": "Roast veal with porcini sauce and mashed potatoes", "ingredients": [{"food": "Veal", "g": 200}, {"food": "Mushrooms", "g": 60}, {"food": "Cream", "g": 40}, {"food": "Potatoes", "g": 200}, {"food": "Milk", "g": 40}, {"food": "Butter", "g": 15}]},
+        {"name": "Sipin golaž s popečeno polento", "en": "Cuttlefish goulash with grilled polenta", "ingredients": [{"food": "Squid", "g": 200}, {"food": "Onion", "g": 60}, {"food": "Tomato passata", "g": 80}, {"food": "Olive oil", "g": 15}, {"food": "Cornmeal", "g": 70}]},
+        {"name": "Štefani pečenka s pire krompirjem", "en": "Stefani meatloaf with mashed potatoes", "ingredients": [{"food": "Ground pork", "g": 90}, {"food": "Ground beef", "g": 90}, {"food": "Eggs", "g": 70}, {"food": "Potatoes", "g": 200}, {"food": "Milk", "g": 40}, {"food": "Butter", "g": 15}]},
+        {"name": "Špinačni tortelini v sirovi omaki s pršutom", "en": "Spinach tortellini in cheese sauce with prosciutto", "ingredients": [{"food": "Spinach tortellini", "g": 250}, {"food": "Cream", "g": 60}, {"food": "Parmesan cheese", "g": 20}, {"food": "Prosciutto", "g": 30}]},
+        {"name": "Puranja pečenka z bučkino omako in riži-bižijem", "en": "Roast turkey with courgette sauce and rice with peas", "ingredients": [{"food": "Turkey breast", "g": 200}, {"food": "Zucchini", "g": 100}, {"food": "Cream", "g": 30}, {"food": "Rice", "g": 70}, {"food": "Frozen peas", "g": 40}]},
+        {"name": "Goveji golaž z domačimi krompirjevimi njoki", "en": "Beef goulash with homemade potato gnocchi", "ingredients": [{"food": "Beef for stew", "g": 180}, {"food": "Onion", "g": 70}, {"food": "Tomato paste", "g": 15}, {"food": "Sunflower oil", "g": 15}, {"food": "Gnocchi", "g": 250}]},
+        {"name": "File orade na žaru z maslenim krompirjem z zelišči", "en": "Grilled sea bream with herb butter potatoes", "ingredients": [{"food": "Sea bass", "g": 200}, {"food": "Potatoes", "g": 250}, {"food": "Butter", "g": 15}, {"food": "Olive oil", "g": 10}, {"food": "Parsley", "g": 5}]},
+        {"name": "Mesna lazanja", "en": "Meat lasagne", "ingredients": [{"food": "Pasta", "g": 80}, {"food": "Ground beef", "g": 120}, {"food": "Tomato passata", "g": 100}, {"food": "Milk", "g": 100}, {"food": "Butter", "g": 10}, {"food": "Mozzarella cheese", "g": 40}]},
+        {"name": "Domači njoki s piščančjimi kocki, zelenjavo in curry omako", "en": "Homemade gnocchi with chicken, vegetables and curry sauce", "ingredients": [{"food": "Gnocchi", "g": 250}, {"food": "Chicken breast", "g": 120}, {"food": "Zucchini", "g": 60}, {"food": "Red pepper", "g": 50}, {"food": "Cream", "g": 60}]},
+        {"name": "Piščančja bedra iz pečice z gratiniranimi testeninami", "en": "Oven chicken thighs with baked pasta", "ingredients": [{"food": "Chicken thigh", "g": 250}, {"food": "Pasta", "g": 80}, {"food": "Zucchini", "g": 60}, {"food": "Cream", "g": 40}, {"food": "Mozzarella cheese", "g": 30}]},
+        {"name": "Svinjska rebra iz pečice s praženim krompirjem", "en": "Oven pork ribs with fried potatoes", "ingredients": [{"food": "Pork shoulder", "g": 220}, {"food": "Potatoes", "g": 250}, {"food": "Onion", "g": 30}, {"food": "Sunflower oil", "g": 20}]},
+        {"name": "Panirani file osliča s krompirjevo solato", "en": "Breaded hake with potato salad", "ingredients": [{"food": "Breaded fish fillet", "g": 180}, {"food": "Potatoes", "g": 250}, {"food": "Onion", "g": 20}, {"food": "Sunflower oil", "g": 15}, {"food": "Vinegar", "g": 10}]},
+        {"name": "Ocvrti panirani sir s tatarsko omako in pomfrijem", "en": "Fried breaded cheese with tartar sauce and fries", "ingredients": [{"food": "Breaded fried cheese", "g": 150}, {"food": "Tartar sauce", "g": 40}, {"food": "French fries", "g": 200}]},
+        {"name": "Domače goveje sarme s pire krompirjem", "en": "Beef cabbage rolls with mashed potatoes", "ingredients": [{"food": "Sauerkraut", "g": 200}, {"food": "Ground beef", "g": 120}, {"food": "Rice", "g": 25}, {"food": "Onion", "g": 20}, {"food": "Potatoes", "g": 200}, {"food": "Butter", "g": 10}]},
+        {"name": "Dnevna juha", "en": "Soup of the day", "ingredients": [{"food": "Potatoes", "g": 60}, {"food": "Carrot", "g": 40}, {"food": "Onion", "g": 20}, {"food": "Celery", "g": 20}, {"food": "Flour", "g": 10}, {"food": "Sunflower oil", "g": 5}]},
+        {"name": "Zelena solata", "en": "Green side salad", "ingredients": [{"food": "Lettuce", "g": 100}, {"food": "Radicchio", "g": 30}, {"food": "Olive oil", "g": 10}, {"food": "Vinegar", "g": 10}]}
       ]
     },
     {
